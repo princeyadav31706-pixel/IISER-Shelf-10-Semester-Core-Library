@@ -1,0 +1,3757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>IISER Shelf — 10-Semester Core Library</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+  :root {
+    --paper: #f4f1ea;
+    --ink: #141414;
+    --mute: #86827a;
+    --line: rgba(20, 20, 20, 0.11);
+    --card: #fbfaf6;
+    --accent: #ffe066;
+    --green: #166534;
+    --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --out: cubic-bezier(0.16, 1, 0.3, 1);
+    --bw: clamp(124px, 11.6vw, 206px);
+    --bh: calc(var(--bw) * 1.327);
+    --bd: calc(var(--bw) * 0.085);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    width: 100%;
+    overflow: hidden;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background:
+      radial-gradient(ellipse 75% 65% at 50% 48%, rgba(255, 253, 248, 0.58) 0%, rgba(244, 241, 234, 0) 65%),
+      radial-gradient(ellipse 100% 100% at 50% 100%, rgba(196, 185, 165, 0.18) 0%, rgba(244, 241, 234, 0) 55%);
+  }
+
+  #stage {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    perspective: 1900px;
+    perspective-origin: 50% 50%;
+    touch-action: none;
+    overflow: hidden;
+    cursor: grab;
+  }
+  #stage.grabbing { cursor: grabbing; }
+  body.focus #stage { cursor: pointer; }
+
+  .bshadow {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: var(--bw);
+    height: var(--bh);
+    border-radius: 6px;
+    background: rgba(58, 44, 28, 0.34);
+    filter: blur(18px);
+    pointer-events: none;
+    will-change: transform, opacity;
+    z-index: 1;
+    transform-origin: center center;
+  }
+
+  .book {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: var(--bw);
+    height: var(--bh);
+    transform-style: preserve-3d;
+    will-change: transform, opacity;
+    cursor: pointer;
+    --open: 0;
+    --gx: 0%;
+  }
+  .book.dragging { cursor: grabbing; }
+
+  .b3d {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+  }
+
+  .face {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+
+  .front {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    transform-origin: left center;
+    transform: translateZ(calc(var(--bd) / 2)) rotateY(calc(var(--open) * -158deg));
+    border-radius: 2px 5px 5px 2px;
+  }
+
+  .cv {
+    position: absolute;
+    inset: 0;
+    border-radius: 2px 5px 5px 2px;
+    overflow: hidden;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,0.08);
+    background-color: var(--cover);
+  }
+
+  .cv-typo {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: calc(var(--bw) * 0.11) calc(var(--bw) * 0.095) calc(var(--bw) * 0.1) calc(var(--bw) * 0.125);
+    color: var(--ctext, #ffffff);
+    background:
+      linear-gradient(155deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0) 45%, rgba(0,0,0,0.22) 100%),
+      var(--cover);
+    z-index: 1;
+  }
+  .cv-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: calc(var(--bw) * 0.056);
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    opacity: 0.85;
+  }
+  .cv-dot {
+    width: calc(var(--bw) * 0.065);
+    height: calc(var(--bw) * 0.065);
+    border-radius: 50%;
+    background: var(--endpaper);
+    opacity: 0.92;
+  }
+  .cv-mid {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--bw) * 0.04);
+  }
+  .cv-rule {
+    width: calc(var(--bw) * 0.24);
+    height: 2px;
+    background: currentColor;
+    opacity: 0.65;
+  }
+  .cv-title {
+    font-family: 'Inter Tight', sans-serif;
+    font-weight: 700;
+    font-size: calc(var(--bw) * 0.091);
+    line-height: 1.06;
+    letter-spacing: -0.025em;
+    overflow-wrap: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .cv-sub {
+    font-size: calc(var(--bw) * 0.06);
+    line-height: 1.25;
+    opacity: 0.78;
+    font-weight: 500;
+  }
+  .cv-bot {
+    font-size: calc(var(--bw) * 0.06);
+    font-weight: 500;
+    opacity: 0.88;
+    border-top: 1px solid currentColor;
+    border-top-color: color-mix(in srgb, currentColor 28%, transparent);
+    padding-top: calc(var(--bw) * 0.045);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 6px;
+  }
+  .cv-auth {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .cv img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    z-index: 2;
+    opacity: 0;
+    transition: opacity 0.35s ease;
+  }
+  .cv img.loaded { opacity: 1; }
+
+  .cv-status-dot {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #22c55e;
+    box-shadow: 0 0 0 2px rgba(255,255,255,0.9), 0 2px 6px rgba(0,0,0,0.3);
+    z-index: 6;
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+  .cv-status-dot.ready { opacity: 1; }
+
+  .cv::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 3.2%;
+    width: 1.8%;
+    z-index: 4;
+    pointer-events: none;
+    background: linear-gradient(90deg, rgba(0,0,0,0.28) 0%, rgba(255,255,255,0.22) 48%, rgba(0,0,0,0.14) 100%);
+  }
+
+  .sheen {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+    background: linear-gradient(115deg, rgba(255,255,255,0) 20%, rgba(255,255,255,0.32) 48%, rgba(255,255,255,0) 74%);
+    mix-blend-mode: soft-light;
+    transform: translateX(var(--gx));
+  }
+
+  .inside {
+    position: absolute;
+    inset: 0;
+    border-radius: 5px 2px 2px 5px;
+    background: var(--endpaper);
+    transform: rotateY(180deg);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    box-shadow: inset -14px 0 28px rgba(0,0,0,0.14);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: calc(var(--bw) * 0.1);
+  }
+  .inside-label {
+    font-size: calc(var(--bw) * 0.056);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.48;
+    color: var(--endtext, #141414);
+  }
+  .inside-stamp {
+    align-self: flex-end;
+    font-family: 'Inter Tight', sans-serif;
+    font-weight: 600;
+    font-size: calc(var(--bw) * 0.068);
+    letter-spacing: -0.02em;
+    color: var(--endtext, #141414);
+    opacity: 0.35;
+  }
+
+  .page1 {
+    position: absolute;
+    inset: 2px 2px 2px 0;
+    background: #fbf8f1;
+    border-radius: 1px 4px 4px 1px;
+    transform: translateZ(calc(var(--bd) / 2 - 1.5px));
+    padding: calc(var(--bw) * 0.11) calc(var(--bw) * 0.09) calc(var(--bw) * 0.09) calc(var(--bw) * 0.115);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    color: #1a1917;
+    box-shadow: inset 12px 0 20px -8px rgba(32, 26, 18, 0.22);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+  .p1-cat {
+    font-size: calc(var(--bw) * 0.054);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #7c776e;
+  }
+  .p1-title {
+    font-family: 'Inter Tight', sans-serif;
+    font-weight: 600;
+    font-size: calc(var(--bw) * 0.1);
+    line-height: 1.06;
+    letter-spacing: -0.03em;
+    margin-top: calc(var(--bw) * 0.05);
+    color: #141414;
+  }
+  .p1-note {
+    font-size: calc(var(--bw) * 0.056);
+    line-height: 1.38;
+    color: #46433e;
+    margin-top: calc(var(--bw) * 0.06);
+    display: -webkit-box;
+    -webkit-line-clamp: 6;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .p1-foot {
+    border-top: 1px solid rgba(20,20,20,0.12);
+    padding-top: calc(var(--bw) * 0.045);
+    font-size: calc(var(--bw) * 0.052);
+    color: #6d6962;
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .back {
+    width: 100%;
+    height: 100%;
+    margin-left: calc(var(--bw) / -2);
+    margin-top: calc(var(--bh) / -2);
+    background: var(--spine);
+    border-radius: 5px 2px 2px 5px;
+    transform: translateZ(calc(var(--bd) / -2)) rotateY(180deg);
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,0.14);
+  }
+
+  .spine {
+    width: var(--bd);
+    height: 100%;
+    margin-left: calc(var(--bd) / -2);
+    margin-top: calc(var(--bh) / -2);
+    background:
+      linear-gradient(90deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0) 35%, rgba(0,0,0,0.22) 100%),
+      var(--spine);
+    transform: rotateY(-90deg) translateZ(calc(var(--bw) / 2));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .spine-text {
+    font-family: 'Inter Tight', sans-serif;
+    font-weight: 600;
+    font-size: calc(var(--bd) * 0.46);
+    letter-spacing: 0.04em;
+    color: var(--ctext, #fff);
+    opacity: 0.88;
+    white-space: nowrap;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    max-height: 86%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .edge {
+    background: repeating-linear-gradient(90deg, #f2ede2 0px, #f2ede2 1.2px, #ded7c8 1.2px, #ded7c8 2.4px);
+  }
+  .fore {
+    width: calc(var(--bd) - 2px);
+    height: calc(var(--bh) - 5px);
+    margin-left: calc((var(--bd) - 2px) / -2);
+    margin-top: calc((var(--bh) - 5px) / -2);
+    transform: rotateY(90deg) translateZ(calc(var(--bw) / 2 - 1px));
+  }
+  .edge-h {
+    background: repeating-linear-gradient(0deg, #f2ede2 0px, #f2ede2 1.2px, #ddd6c7 1.2px, #ddd6c7 2.4px);
+  }
+  .top-edge {
+    width: calc(var(--bw) - 4px);
+    height: calc(var(--bd) - 2px);
+    margin-left: calc((var(--bw) - 4px) / -2);
+    margin-top: calc((var(--bd) - 2px) / -2);
+    transform: rotateX(90deg) translateZ(calc(var(--bh) / 2 - 1.5px));
+  }
+  .bot-edge {
+    width: calc(var(--bw) - 4px);
+    height: calc(var(--bd) - 2px);
+    margin-left: calc((var(--bw) - 4px) / -2);
+    margin-top: calc((var(--bd) - 2px) / -2);
+    transform: rotateX(-90deg) translateZ(calc(var(--bh) / 2 - 1.5px));
+  }
+
+  /* Top Bar */
+  .topbar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 60;
+    padding: 18px 26px 0;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: start;
+    pointer-events: none;
+    transition: opacity 0.4s var(--out), transform 0.5s var(--out);
+  }
+  body.focus .topbar { opacity: 0; transform: translateY(-14px); pointer-events: none; }
+
+  .top-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-top: 6px;
+    pointer-events: auto;
+  }
+  .counter {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--mute);
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+  .add-book-top {
+    height: 30px;
+    padding: 0 11px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: #fbfaf6;
+    color: var(--ink);
+    font: 500 12px 'Inter', sans-serif;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(20,20,20,0.04);
+    transition: transform 0.2s var(--spring), background 0.2s, color 0.2s;
+  }
+  .add-book-top:hover { background: var(--ink); color: #fff; transform: translateY(-1px); }
+
+  .brand-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    pointer-events: auto;
+  }
+  .wordmark {
+    font-family: 'Inter Tight', sans-serif;
+    font-weight: 700;
+    font-size: 24px;
+    line-height: 0.86;
+    letter-spacing: -0.04em;
+    text-align: center;
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .search-wrap { position: relative; width: min(340px, 84vw); }
+  .search-box {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    height: 39px;
+    padding: 0 12px 0 14px;
+    border-radius: 999px;
+    background: #fbfaf6;
+    border: 1px solid var(--line);
+    box-shadow: 0 6px 20px rgba(20,20,20,0.05);
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .search-box:focus-within { border-color: rgba(20,20,20,0.34); box-shadow: 0 10px 28px rgba(20,20,20,0.09); }
+  .search-box svg { flex-shrink: 0; color: var(--mute); }
+  .search-input {
+    border: none;
+    outline: none;
+    background: transparent;
+    width: 100%;
+    font: 400 13.5px 'Inter', sans-serif;
+    color: var(--ink);
+  }
+  .search-input::placeholder { color: var(--mute); }
+  .kbd {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--mute);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 2px 6px;
+    line-height: 1.2;
+    flex-shrink: 0;
+  }
+
+  .search-drop {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    right: 0;
+    background: #fbfaf6;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    box-shadow: 0 18px 46px rgba(20,20,20,0.13);
+    padding: 6px;
+    max-height: 310px;
+    overflow-y: auto;
+    display: none;
+    z-index: 80;
+  }
+  .search-drop.open { display: block; }
+  .s-item {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background 0.14s;
+  }
+  .s-item:hover, .s-item.active { background: rgba(20,20,20,0.06); }
+  .s-thumb {
+    width: 30px;
+    height: 40px;
+    border-radius: 3px;
+    flex-shrink: 0;
+    background: var(--cover);
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Inter Tight', sans-serif;
+    font-weight: 700;
+    font-size: 8px;
+    color: #fff;
+    text-align: center;
+    padding: 2px;
+  }
+  .s-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .s-meta { min-width: 0; flex: 1; }
+  .s-title {
+    font-family: 'Inter Tight', sans-serif;
+    font-weight: 600;
+    font-size: 13.5px;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .s-sub { font-size: 11.5px; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .s-empty { padding: 16px 12px; font-size: 13px; color: var(--mute); text-align: center; }
+  mark.hl { background: var(--accent); color: var(--ink); border-radius: 3px; padding: 0 2px; }
+
+  .shelf-wrap { display: flex; justify-content: flex-end; position: relative; pointer-events: auto; }
+  .shelf-btn {
+    height: 38px;
+    padding: 0 15px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: #fbfaf6;
+    color: var(--ink);
+    font: 500 13px 'Inter', sans-serif;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(20,20,20,0.05);
+    transition: transform 0.25s var(--spring), border-color 0.2s;
+  }
+  .shelf-btn:hover { transform: translateY(-1px); border-color: rgba(20,20,20,0.28); }
+  .shelf-btn.bump { animation: bump 0.42s var(--spring); }
+  @keyframes bump { 0% { transform: scale(1); } 45% { transform: scale(1.14); } 100% { transform: scale(1); } }
+  .shelf-count {
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--ink);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .shelf-drop {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    width: 286px;
+    background: #fbfaf6;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    box-shadow: 0 18px 46px rgba(20,20,20,0.14);
+    padding: 12px;
+    display: none;
+    z-index: 85;
+  }
+  .shelf-drop.open { display: block; }
+  .shelf-drop-head {
+    font-size: 11.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--mute);
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .shelf-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-height: 260px; overflow-y: auto; }
+  .shelf-tile {
+    aspect-ratio: 3/4;
+    border-radius: 6px;
+    overflow: hidden;
+    position: relative;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.12);
+    transition: transform 0.25s var(--spring);
+    background: var(--cover);
+    display: flex;
+    align-items: flex-end;
+    padding: 6px;
+    color: #fff;
+    font-family: 'Inter Tight', sans-serif;
+    font-size: 9px;
+    font-weight: 600;
+    line-height: 1.05;
+  }
+  .shelf-tile:hover { transform: translateY(-3px) scale(1.04); }
+  .shelf-tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 2; }
+  .shelf-empty { font-size: 12.5px; color: var(--mute); padding: 12px 4px; text-align: center; }
+
+  /* Center Hero */
+  .hero {
+    position: fixed;
+    left: 50%;
+    top: 49%;
+    transform: translate(-50%, -50%) scale(1);
+    z-index: 40;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    width: min(760px, 92vw);
+    pointer-events: none;
+    transition: transform 0.72s var(--out), opacity 0.45s var(--out);
+  }
+  body.grid .hero { transform: translate(-50%, calc(-50% - 21vh)) scale(0.56); }
+  body.focus .hero { opacity: 0; transform: translate(-50%, -50%) scale(0.95); pointer-events: none; }
+
+  .headline {
+    font-family: 'Inter Tight', sans-serif;
+    font-weight: 500;
+    font-size: clamp(36px, 5vw, 80px);
+    letter-spacing: -0.045em;
+    line-height: 1.02;
+    color: var(--ink);
+  }
+  .line-mask { display: block; overflow: hidden; padding: 0.04em 0; }
+  .line-in { display: block; transform: translateY(108%); animation: rise 0.9s var(--out) forwards; }
+  .line-mask:nth-child(2) .line-in { animation-delay: 0.1s; }
+  @keyframes rise { to { transform: translateY(0); } }
+
+  .mini-book {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    width: 0.62em;
+    height: 0.84em;
+    vertical-align: middle;
+    margin: -0.14em 0.08em 0;
+    perspective: 400px;
+    transform: rotate(-9deg);
+    cursor: pointer;
+    pointer-events: auto;
+    transition: transform 0.35s var(--spring);
+  }
+  .mini-book:hover { transform: rotate(-4deg) scale(1.13); }
+  .mini-inner {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 16% 12% 14% 20%;
+    position: relative;
+    border-radius: 2px 4px 4px 2px;
+    box-shadow: 0 6px 14px rgba(20,20,20,0.26);
+    transform-style: preserve-3d;
+    transition: transform 0.55s var(--spring), background 0.3s;
+    background: var(--cover, #1b3d6e);
+    overflow: hidden;
+  }
+  .mini-inner.flip { transform: rotateY(90deg); }
+  .mini-inner::before { content: ""; position: absolute; left: 6%; top: 0; bottom: 0; width: 6%; background: rgba(0,0,0,0.24); z-index: 4; }
+  .mini-inner::after {
+    content: "";
+    position: absolute;
+    inset: 22% 18% auto 22%;
+    height: 12%;
+    border-top: 2px solid rgba(255,255,255,0.72);
+    border-bottom: 1.5px solid rgba(255,255,255,0.42);
+    pointer-events: none;
+  }
+  .mini-dot {
+    width: 24%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--endpaper, #f5c542);
+    align-self: flex-end;
+    position: relative;
+    z-index: 1;
+  }
+  .mini-inner img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; z-index: 3; }
+
+  .subline { font-size: clamp(13.5px, 1.2vw, 16px); color: var(--mute); letter-spacing: -0.01em; max-width: 500px; }
+
+  .hero-actions { display: flex; gap: 10px; align-items: center; pointer-events: auto; }
+  .cta-btn {
+    height: 44px;
+    padding: 0 21px;
+    border-radius: 999px;
+    border: none;
+    background: var(--ink);
+    color: #fff;
+    font: 500 13.5px 'Inter', sans-serif;
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    cursor: pointer;
+    box-shadow: 0 10px 26px rgba(20,20,20,0.18);
+    transition: transform 0.25s var(--spring), background 0.2s;
+  }
+  .cta-btn:hover { transform: translateY(-2px); background: #262626; }
+  .cta-btn svg { transition: transform 0.3s var(--spring); }
+  .cta-btn:hover svg { transform: rotate(-45deg); }
+
+  .chips { pointer-events: auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; max-width: 660px; }
+  .chip {
+    height: 31px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: #fbfaf6;
+    color: var(--ink);
+    font: 500 12px 'Inter', sans-serif;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.2s var(--spring);
+  }
+  .chip:hover { border-color: rgba(20,20,20,0.34); transform: translateY(-1px); }
+  .chip.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .chip span.c-n { color: var(--mute); font-size: 11px; }
+  .chip.active span.c-n { color: rgba(255,255,255,0.68); }
+
+  .empty-sem-note {
+    pointer-events: auto;
+    margin-top: 6px;
+    padding: 14px 20px;
+    border-radius: 18px;
+    border: 1px dashed rgba(20,20,20,0.22);
+    background: rgba(251,250,246,0.9);
+    font-size: 13.5px;
+    color: #545049;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .empty-sem-note.show { display: flex; }
+
+  /* Animated Semester Dock (Sem 1 -> Sem 10) */
+  .sem-dock {
+    position: fixed;
+    left: 50%;
+    bottom: 18px;
+    transform: translateX(-50%);
+    z-index: 65;
+    display: inline-flex;
+    align-items: center;
+    padding: 4px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: #fbfaf6;
+    box-shadow: 0 10px 30px rgba(20,20,20,0.08);
+    max-width: calc(100vw - 260px);
+    overflow-x: auto;
+    scrollbar-width: none;
+    transition: opacity 0.35s, transform 0.45s var(--out);
+  }
+  .sem-dock::-webkit-scrollbar { display: none; }
+  body.focus .sem-dock { opacity: 0; pointer-events: none; transform: translate(-50%, 16px); }
+
+  .sem-track { position: relative; display: flex; align-items: center; gap: 2px; }
+  .sem-pill-bg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 30px;
+    border-radius: 999px;
+    background: var(--ink);
+    z-index: 0;
+    transition: transform 0.45s var(--spring), width 0.35s var(--spring);
+    pointer-events: none;
+  }
+  .sem-btn {
+    position: relative;
+    z-index: 1;
+    height: 30px;
+    padding: 0 11px;
+    border: none;
+    background: transparent;
+    border-radius: 999px;
+    font: 500 12px 'Inter', sans-serif;
+    color: var(--mute);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 0.25s;
+  }
+  .sem-btn:hover { color: var(--ink); }
+  .sem-btn.active { color: #fff; }
+  .sem-btn .sem-dot {
+    display: inline-block;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.55;
+    vertical-align: middle;
+    margin-left: 3px;
+  }
+
+  /* Bottom corners */
+  .hints {
+    position: fixed;
+    left: 26px;
+    bottom: 24px;
+    z-index: 50;
+    font-size: 12px;
+    color: var(--mute);
+    pointer-events: none;
+    transition: opacity 0.35s;
+  }
+  body.focus .hints { opacity: 0; }
+
+  .seg-switch {
+    position: fixed;
+    right: 26px;
+    bottom: 18px;
+    z-index: 55;
+    display: inline-flex;
+    padding: 4px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: #fbfaf6;
+    box-shadow: 0 8px 24px rgba(20,20,20,0.06);
+    transition: opacity 0.35s;
+  }
+  body.focus .seg-switch { opacity: 0; pointer-events: none; }
+  .seg-btn {
+    height: 30px;
+    padding: 0 13px;
+    border-radius: 999px;
+    border: none;
+    background: transparent;
+    color: var(--mute);
+    font: 500 12px 'Inter', sans-serif;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+  }
+  .seg-btn.active { background: var(--ink); color: #fff; }
+
+  /* Tooltip & Toast */
+  #tooltip {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 95;
+    background: var(--ink);
+    color: #fff;
+    padding: 7px 13px;
+    border-radius: 999px;
+    font-size: 12px;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-50%, -140%) scale(0.95);
+    transition: opacity 0.16s, transform 0.2s var(--out);
+    white-space: nowrap;
+    box-shadow: 0 8px 22px rgba(0,0,0,0.22);
+  }
+  #tooltip.show { opacity: 1; transform: translate(-50%, -145%) scale(1); }
+  #tooltip b { font-family: 'Inter Tight', sans-serif; font-weight: 600; margin-right: 6px; }
+  #tooltip span { color: rgba(255,255,255,0.68); }
+
+  #toast {
+    position: fixed;
+    left: 50%;
+    bottom: 66px;
+    transform: translate(-50%, 16px);
+    z-index: 150;
+    background: var(--ink);
+    color: #fff;
+    padding: 9px 17px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 500;
+    opacity: 0;
+    pointer-events: none;
+    box-shadow: 0 12px 28px rgba(0,0,0,0.24);
+    transition: opacity 0.22s, transform 0.3s var(--spring);
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* Focus View */
+  .focus-close {
+    position: fixed;
+    top: 22px;
+    left: 26px;
+    z-index: 100;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: none;
+    background: var(--ink);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.85);
+    transition: opacity 0.3s, transform 0.35s var(--spring);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+  }
+  body.focus .focus-close { opacity: 1; pointer-events: auto; transform: scale(1); }
+  .focus-close:hover { transform: scale(1.08); }
+
+  .focus-nav {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    transform: translate(-50%, 12px);
+    z-index: 100;
+    display: flex;
+    gap: 10px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s, transform 0.35s var(--out);
+  }
+  body.focus .focus-nav { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
+  .nav-btn {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: #fbfaf6;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+    transition: transform 0.2s var(--spring), background 0.2s, color 0.2s;
+  }
+  .nav-btn:hover { background: var(--ink); color: #fff; transform: scale(1.06); }
+
+  .focus-panel {
+    position: fixed;
+    left: 56%;
+    right: 6%;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 90;
+    pointer-events: none;
+    opacity: 0;
+    max-width: 510px;
+    transition: opacity 0.35s var(--out);
+  }
+  body.focus .focus-panel { opacity: 1; pointer-events: auto; }
+  .fp-anim { opacity: 0; transform: translateY(16px); transition: opacity 0.45s var(--out), transform 0.55s var(--out); }
+  body.focus .fp-anim { opacity: 1; transform: translateY(0); }
+  body.focus .fp-anim:nth-child(2) { transition-delay: 0.05s; }
+  body.focus .fp-anim:nth-child(3) { transition-delay: 0.1s; }
+  body.focus .fp-anim:nth-child(4) { transition-delay: 0.15s; }
+  body.focus .fp-anim:nth-child(5) { transition-delay: 0.2s; }
+  body.focus .fp-anim:nth-child(6) { transition-delay: 0.25s; }
+
+  .fp-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; color: var(--mute); margin-bottom: 10px; }
+  .fp-title { font-family: 'Inter Tight', sans-serif; font-weight: 600; font-size: clamp(28px, 3.5vw, 52px); line-height: 1.02; letter-spacing: -0.04em; color: var(--ink); }
+  .fp-author { font-size: 15px; color: var(--mute); margin-top: 9px; }
+  .fp-instructor { font-size: 12.5px; color: #5d5952; margin-top: 4px; }
+  .fp-meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 12px 0; margin: 18px 0; }
+  .fp-meta div span { display: block; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--mute); margin-bottom: 3px; }
+  .fp-meta div strong { font-family: 'Inter Tight', sans-serif; font-weight: 600; font-size: 15px; color: var(--ink); }
+  .fp-note { font-size: 14px; line-height: 1.55; color: #36342f; margin-bottom: 20px; }
+  .fp-actions { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; }
+
+  .btn-primary {
+    height: 43px;
+    padding: 0 19px;
+    border-radius: 999px;
+    border: none;
+    background: var(--ink);
+    color: #fff;
+    font: 500 13.5px 'Inter', sans-serif;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: transform 0.22s var(--spring), background 0.2s;
+  }
+  .btn-primary:hover { transform: translateY(-1px); background: #262626; }
+  .btn-primary .ready-dot { width: 7px; height: 7px; border-radius: 50%; background: #4ade80; display: inline-block; }
+
+  .btn-outline {
+    height: 43px;
+    padding: 0 17px;
+    border-radius: 999px;
+    border: 1px solid rgba(20,20,20,0.22);
+    background: transparent;
+    color: var(--ink);
+    font: 500 13.5px 'Inter', sans-serif;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transition: transform 0.22s var(--spring), background 0.2s, color 0.2s, border-color 0.2s;
+  }
+  .btn-outline:hover { border-color: var(--ink); }
+  .btn-outline.saved { background: var(--green); color: #fff; border-color: var(--green); }
+
+  /* Modals (Reader + Add Book) */
+  .modal-back {
+    position: fixed;
+    inset: 0;
+    z-index: 130;
+    background: rgba(20,20,20,0.52);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-back.open { display: flex; }
+  .modal {
+    width: min(920px, 100%);
+    max-height: 92vh;
+    background: #fbfaf6;
+    border-radius: 22px;
+    border: 1px solid var(--line);
+    box-shadow: 0 24px 64px rgba(0,0,0,0.3);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .modal.narrow { width: min(500px, 100%); }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--line);
+  }
+  .modal-head-info { min-width: 0; }
+  .modal-head-info h3 { font-family: 'Inter Tight', sans-serif; font-weight: 600; font-size: 16.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .modal-head-info p { font-size: 11.5px; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .modal-head-actions { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+  .icon-pill {
+    height: 32px;
+    padding: 0 11px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+    font: 500 12px 'Inter', sans-serif;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .icon-pill:hover { border-color: var(--ink); }
+  .modal-close {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: #fff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    color: var(--ink);
+  }
+
+  .modal-tabs { display: flex; gap: 6px; padding: 8px 18px 0; border-bottom: 1px solid var(--line); }
+  .mtab { padding: 7px 14px 9px; border: none; background: transparent; font: 500 13px 'Inter', sans-serif; color: var(--mute); cursor: pointer; border-bottom: 2px solid transparent; }
+  .mtab.active { color: var(--ink); border-bottom-color: var(--ink); }
+  .modal-body { padding: 14px 18px 18px; overflow-y: auto; flex: 1; user-select: text; -webkit-user-select: text; }
+
+  .pdf-frame { width: 100%; height: 68vh; border: 1px solid var(--line); border-radius: 12px; background: #efeae0; }
+
+  /* Built-in PDF.js canvas reader */
+  .pdfjs-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    background: #f4f1ea;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    margin-bottom: 10px;
+    font-size: 12.5px;
+  }
+  .pdfjs-group { display: flex; align-items: center; gap: 6px; }
+  .pdfjs-btn {
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+    font: 500 12px 'Inter', sans-serif;
+    cursor: pointer;
+  }
+  .pdfjs-btn:hover:not(:disabled) { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .pdfjs-btn:disabled { opacity: 0.4; cursor: default; }
+  .pdfjs-page-in {
+    width: 48px;
+    height: 30px;
+    text-align: center;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: #fff;
+    font: 500 12px 'Inter', sans-serif;
+  }
+  .pdfjs-workspace {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+    height: 62vh;
+    min-height: 360px;
+  }
+  .modal.is-fullscreen .pdfjs-workspace { height: calc(100vh - 208px) !important; }
+  .pdfjs-thumbs {
+    width: 144px;
+    flex-shrink: 0;
+    height: 100%;
+    overflow-y: auto;
+    background: #ece7dc;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .pdfjs-thumbs.hidden { display: none; }
+  .thumb-item {
+    position: relative;
+    cursor: pointer;
+    border-radius: 7px;
+    padding: 4px;
+    border: 2px solid transparent;
+    background: rgba(255,255,255,0.45);
+    transition: border-color 0.16s, background 0.16s;
+    text-align: center;
+  }
+  .thumb-item:hover { background: rgba(255,255,255,0.8); }
+  .thumb-item.active { border-color: var(--ink); background: #fff; }
+  .thumb-item canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 4px;
+    background: #fff;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+    min-height: 92px;
+  }
+  .thumb-num {
+    display: inline-block;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--mute);
+    margin-top: 3px;
+  }
+  .thumb-item.active .thumb-num { color: var(--ink); }
+  .thumb-bm {
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    width: 8px;
+    height: 11px;
+    background: #d97706;
+    border-radius: 1px 1px 2px 2px;
+    display: none;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.28);
+  }
+  .thumb-item.bookmarked .thumb-bm { display: block; }
+  .pdfjs-stage {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    overflow: auto;
+    background: #e5e0d5;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 14px;
+    transition: background 0.2s;
+  }
+  .pdfjs-stage.mode-sepia { background: #dfd4be; }
+  .pdfjs-stage.mode-sepia canvas.pdfjs-page-canvas { filter: sepia(0.28) contrast(0.96); }
+  .pdfjs-stage.mode-night { background: #1e1e1e; }
+  .pdfjs-stage.mode-night canvas.pdfjs-page-canvas { filter: invert(0.91) hue-rotate(180deg); }
+  .pdfjs-hintbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+    font-size: 11px;
+    color: var(--mute);
+  }
+  .pdfjs-btn.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .pdfjs-btn.bm-on { background: #fef3c7; border-color: #d97706; color: #92400e; }
+  @media (max-width: 760px) {
+    .pdfjs-thumbs { width: 96px; }
+    .pdfjs-workspace { height: 56vh; }
+  }
+  .modal.is-fullscreen {
+    width: 100vw !important;
+    height: 100vh !important;
+    max-width: 100vw !important;
+    max-height: 100vh !important;
+    border-radius: 0 !important;
+    border: none !important;
+  }
+  .modal-back.has-fs { padding: 0 !important; }
+  .modal.is-fullscreen .pdfjs-stage { height: 100% !important; }
+  .modal.is-fullscreen .pdf-frame { height: calc(100vh - 130px) !important; }
+  /* Zen mode: hide toolbars so only the full book page fills the screen */
+  .modal.zen-bars {
+    width: 100vw !important;
+    height: 100vh !important;
+    max-width: 100vw !important;
+    max-height: 100vh !important;
+    border-radius: 0 !important;
+    border: none !important;
+    position: relative;
+  }
+  .modal.zen-bars .modal-head,
+  .modal.zen-bars .modal-tabs,
+  .modal.zen-bars .pdfjs-toolbar,
+  .modal.zen-bars .annot-bar,
+  .modal.zen-bars .source-drawer,
+  .modal.zen-bars .pdfjs-thumbs,
+  .modal.zen-bars .pdfjs-hintbar {
+    display: none !important;
+  }
+  .modal.zen-bars .modal-body {
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+  .modal.zen-bars .pdfjs-workspace {
+    height: 100vh !important;
+  }
+  .modal.zen-bars .pdfjs-stage {
+    height: 100vh !important;
+    border: none !important;
+    border-radius: 0 !important;
+  }
+  .zen-chip {
+    position: fixed;
+    top: 14px;
+    right: 16px;
+    z-index: 160;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 7px 5px 11px;
+    border-radius: 999px;
+    background: rgba(251, 250, 246, 0.94);
+    border: 1px solid rgba(20, 20, 20, 0.14);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.14);
+    font: 500 12px 'Inter', sans-serif;
+    color: var(--ink);
+  }
+  .modal.zen-bars .zen-chip { display: inline-flex; }
+  .zen-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,0.2);
+    flex-shrink: 0;
+  }
+  .zen-show-btn {
+    height: 24px;
+    padding: 0 9px;
+    border-radius: 999px;
+    border: none;
+    background: var(--ink);
+    color: #fff;
+    font: 500 11px 'Inter', sans-serif;
+    cursor: pointer;
+  }
+  .pdfjs-pages-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 32px;
+    width: max-content;
+    min-width: 100%;
+  }
+  .pdfjs-page-slot {
+    position: relative;
+    display: block;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.16);
+    border-radius: 3px;
+    background: #fff;
+    line-height: 0;
+    flex-shrink: 0;
+  }
+  .pdfjs-page-slot canvas.pdfjs-page-canvas {
+    display: block;
+    border-radius: 3px;
+    background: #fff;
+    max-width: none;
+  }
+  .pdfjs-page-badge {
+    position: absolute;
+    bottom: 8px;
+    right: 10px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(20, 20, 20, 0.56);
+    color: #fff;
+    font: 500 10px 'Inter', sans-serif;
+    line-height: 1.4;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.18s;
+  }
+  .pdfjs-page-slot:hover .pdfjs-page-badge { opacity: 1; }
+  canvas.annot-layer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 3px;
+    touch-action: none;
+    cursor: grab;
+  }
+  canvas.annot-layer.panning { cursor: grabbing; }
+  canvas.annot-layer.drawing { cursor: crosshair; }
+  .annot-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    background: #fbfaf6;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    margin-bottom: 10px;
+  }
+  .annot-tools, .annot-colors, .annot-actions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .atool-btn {
+    height: 29px;
+    padding: 0 9px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+    font: 500 11.5px 'Inter', sans-serif;
+    cursor: pointer;
+    transition: background 0.16s, color 0.16s, border-color 0.16s;
+  }
+  .atool-btn:hover { border-color: rgba(20,20,20,0.34); }
+  .atool-btn.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .acolor {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    cursor: pointer;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,0.16);
+  }
+  .acolor.active { border-color: var(--ink); transform: scale(1.12); }
+  .cover-upload-box {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px;
+    border: 1px dashed rgba(20,20,20,0.22);
+    border-radius: 12px;
+    background: #f4f1ea;
+  }
+  .cover-preview-thumb {
+    width: 44px;
+    height: 58px;
+    border-radius: 5px;
+    background: #dedad0;
+    overflow: hidden;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    color: var(--mute);
+    box-shadow: 0 3px 8px rgba(0,0,0,0.12);
+  }
+  .cover-preview-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  .source-drawer {
+    background: #f4f1ea;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+  .link-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .link-input, .form-input {
+    flex: 1;
+    min-width: 200px;
+    height: 38px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: #fff;
+    font: 400 13px 'Inter', sans-serif;
+    color: var(--ink);
+  }
+  .pdf-placeholder {
+    border: 1.5px dashed rgba(20,20,20,0.2);
+    border-radius: 14px;
+    padding: 32px 20px;
+    text-align: center;
+    background: #f4f1ea;
+    color: #46433e;
+  }
+  .pdf-placeholder h4 { font-family: 'Inter Tight', sans-serif; font-size: 18px; margin-bottom: 6px; color: var(--ink); }
+  .pdf-placeholder p { font-size: 13px; line-height: 1.55; max-width: 470px; margin: 0 auto 14px; color: var(--mute); }
+  .syl-list { list-style: none; display: flex; flex-direction: column; gap: 9px; }
+  .syl-list li { padding: 10px 12px; background: #f4f1ea; border-radius: 10px; font-size: 13.5px; line-height: 1.48; }
+  .syl-list li strong { font-family: 'Inter Tight', sans-serif; color: var(--ink); }
+
+  .form-grid { display: grid; gap: 12px; }
+  .form-field label { display: block; font-size: 11.5px; font-weight: 600; color: var(--mute); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .form-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .swatch-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .swatch { width: 26px; height: 26px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
+  .swatch.active { border-color: var(--ink); transform: scale(1.1); }
+
+  .fly-clone { position: fixed; z-index: 145; pointer-events: none; border-radius: 4px; overflow: hidden; box-shadow: 0 14px 30px rgba(0,0,0,0.25); will-change: transform, opacity; }
+
+  @media (max-width: 760px) {
+    :root { --bw: min(29vw, 130px); }
+    .topbar { padding: 12px 14px 0; grid-template-columns: auto 1fr; grid-template-rows: auto auto; gap: 8px; }
+    .counter, .hints { display: none; }
+    .top-left { padding-top: 2px; }
+    .wordmark { font-size: 20px; position: fixed; top: 12px; left: 14px; text-align: left; }
+    .add-book-top { position: fixed; top: 12px; right: 112px; }
+    .brand-stack { grid-column: 1 / -1; order: 2; gap: 6px; }
+    .shelf-wrap { grid-column: 2; grid-row: 1; }
+    .search-wrap { width: 100%; margin-top: 30px; }
+    .headline { font-size: 9.6vw; }
+    .hero { top: 49%; gap: 10px; }
+    .chips { gap: 5px; }
+    .chip { height: 27px; padding: 0 9px; font-size: 11px; }
+    .sem-dock { bottom: 54px; max-width: calc(100vw - 24px); }
+    .seg-switch { right: auto; left: 50%; transform: translateX(-50%); bottom: 10px; }
+    .focus-panel { left: 18px; right: 18px; top: auto; bottom: 70px; transform: none; max-width: none; text-align: center; }
+    .fp-note { display: none; }
+    .fp-title { font-size: 24px; }
+    .fp-meta { margin: 10px 0 12px; padding: 8px 0; }
+    .fp-actions { justify-content: center; }
+    .focus-close { top: 12px; left: 12px; width: 38px; height: 38px; }
+    .focus-nav { bottom: 14px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="stage"></div>
+
+<header class="topbar">
+  <div class="top-left">
+    <div class="counter" id="topCounter">12 texts · 6 courses</div>
+    <button class="add-book-top" id="openAddBtn" type="button">+ Add book</button>
+  </div>
+
+  <div class="brand-stack">
+    <div class="wordmark" id="wordmark" title="Reset view">IISER<br>Shelf</div>
+    <div class="search-wrap">
+      <div class="search-box">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input class="search-input" id="searchInput" type="text" placeholder="Search current semester books" autocomplete="off" aria-label="Search textbooks">
+        <span class="kbd">/</span>
+      </div>
+      <div class="search-drop" id="searchDrop"></div>
+    </div>
+  </div>
+
+  <div class="shelf-wrap">
+    <button class="shelf-btn" id="shelfBtn" type="button">
+      My Shelf <span class="shelf-count" id="shelfCount">0</span>
+    </button>
+    <div class="shelf-drop" id="shelfDrop">
+      <div class="shelf-drop-head"><span>Saved readings</span><span id="shelfDropMeta">0 saved</span></div>
+      <div id="shelfDropBody"></div>
+    </div>
+  </div>
+</header>
+
+<main class="hero">
+  <h1 class="headline">
+    <span class="line-mask"><span class="line-in">One Shelf for</span></span>
+    <span class="line-mask"><span class="line-in">Every <span class="mini-book" id="miniBook" title="Click to shuffle shelf"><span class="mini-inner" id="miniInner"></span></span> Core Course.</span></span>
+  </h1>
+  <p class="subline" id="heroSubline">Spring 2027 · Semester 2 · 102-level core readings at IISER Mohali.</p>
+  <div class="hero-actions">
+    <button class="cta-btn" id="ctaBtn" type="button">
+      <span id="ctaLabel">View Collections</span>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+    </button>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div class="empty-sem-note" id="emptySemNote">
+    <span id="emptySemText">No books added to this semester yet.</span>
+    <button class="btn-primary" id="emptyAddBtn" type="button" style="height:36px;padding:0 16px;font-size:12.5px;">+ Add first book</button>
+  </div>
+</main>
+
+<div class="hints">Drag to throw · Scroll to spin · Click to open</div>
+
+<!-- Animated Semester Tabs (Sem 1 -> Sem 10) -->
+<nav class="sem-dock" id="semDock" aria-label="Semesters">
+  <div class="sem-track" id="semTrack">
+    <div class="sem-pill-bg" id="semPillBg"></div>
+  </div>
+</nav>
+
+<div class="seg-switch" role="tablist" aria-label="Layout switch">
+  <button class="seg-btn active" id="orbitBtn" type="button">Orbit</button>
+  <button class="seg-btn" id="gridBtn" type="button">Grid</button>
+</div>
+
+<div id="tooltip"></div>
+<div id="toast"></div>
+
+<button class="focus-close" id="focusClose" type="button" aria-label="Close focus view">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+</button>
+
+<aside class="focus-panel" id="focusPanel">
+  <div class="fp-eyebrow fp-anim" id="fpEyebrow"></div>
+  <h2 class="fp-title fp-anim" id="fpTitle"></h2>
+  <div class="fp-author fp-anim" id="fpAuthor"></div>
+  <div class="fp-instructor fp-anim" id="fpInstructor"></div>
+  <div class="fp-meta fp-anim">
+    <div><span>Pages</span><strong id="fpPages"></strong></div>
+    <div><span>Credits</span><strong id="fpCredits"></strong></div>
+    <div><span>Structure</span><strong id="fpLtp"></strong></div>
+  </div>
+  <p class="fp-note fp-anim" id="fpNote"></p>
+  <div class="fp-actions fp-anim">
+    <button class="btn-primary" id="fpReadBtn" type="button">Read book</button>
+    <button class="btn-outline" id="fpFlipBtn" type="button">Flip cover</button>
+    <button class="btn-outline" id="fpShelfBtn" type="button">Add to shelf</button>
+  </div>
+</aside>
+
+<div class="focus-nav">
+  <button class="nav-btn" id="prevBtn" type="button" aria-label="Previous book">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+  </button>
+  <button class="nav-btn" id="nextBtn" type="button" aria-label="Next book">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+  </button>
+</div>
+
+<!-- PDF Reader & Syllabus Modal -->
+<div class="modal-back" id="modalBack" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-head-info">
+        <h3 id="mTitle"></h3>
+        <p id="mSub"></p>
+      </div>
+      <div class="modal-head-actions">
+        <button class="icon-pill" id="mFullscreen" type="button" title="Toggle fullscreen reader">Fullscreen</button>
+        <button class="icon-pill" id="mToggleSrc" type="button" title="Link or change PDF source">Change source</button>
+        <a class="icon-pill" id="mNewTab" href="#" target="_blank" rel="noopener" style="display:none">New tab</a>
+        <button class="modal-close" id="mClose" type="button" aria-label="Close reader">&times;</button>
+      </div>
+    </div>
+    <div class="modal-tabs">
+      <button class="mtab active" data-tab="pdf" type="button">PDF Reader</button>
+      <button class="mtab" data-tab="syllabus" type="button">Course Syllabus</button>
+    </div>
+    <div class="modal-body" id="mBody"></div>
+    <div class="zen-chip" id="zenChip" aria-live="polite">
+      <span class="zen-dot" id="zenDot"></span>
+      <span id="zenToolLbl">Scroll</span>
+      <button class="zen-show-btn" id="zenShowBtn" type="button" title="Show toolbar (H)">Show UI</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Custom Book Modal -->
+<div class="modal-back" id="addModalBack" role="dialog" aria-modal="true" aria-labelledby="addTitleHeading">
+  <div class="modal narrow">
+    <div class="modal-head">
+      <div class="modal-head-info">
+        <h3 id="addTitleHeading">Add Book to Semester</h3>
+        <p>Saved permanently in your browser library</p>
+      </div>
+      <button class="modal-close" id="addClose" type="button" aria-label="Close">&times;</button>
+    </div>
+    <div class="modal-body">
+      <form class="form-grid" id="addBookForm">
+        <div class="form-row2">
+          <div class="form-field">
+            <label for="abSem">Semester</label>
+            <select class="form-input" id="abSem" style="width:100%;min-width:0"></select>
+          </div>
+          <div class="form-field">
+            <label for="abCat">Course Code</label>
+            <input class="form-input" id="abCat" type="text" placeholder="e.g. PHY201" required style="width:100%;min-width:0">
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="abTitle">Book Title</label>
+          <input class="form-input" id="abTitle" type="text" placeholder="e.g. Classical Mechanics" required style="width:100%">
+        </div>
+        <div class="form-row2">
+          <div class="form-field">
+            <label for="abAuthor">Author(s)</label>
+            <input class="form-input" id="abAuthor" type="text" placeholder="e.g. H. Goldstein" required style="width:100%;min-width:0">
+          </div>
+          <div class="form-field">
+            <label for="abEdition">Edition / Year</label>
+            <input class="form-input" id="abEdition" type="text" placeholder="3rd Ed · 2002" style="width:100%;min-width:0">
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="abDrive">Google Drive or PDF URL (optional)</label>
+          <input class="form-input" id="abDrive" type="url" placeholder="https://drive.google.com/file/d/..." style="width:100%">
+        </div>
+        <div class="form-field">
+          <label>4K / HD Book Cover Upload (optional)</label>
+          <div class="cover-upload-box">
+            <div class="cover-preview-thumb" id="abCoverPreview">Cover</div>
+            <div style="display:flex;flex-direction:column;gap:4px;min-width:0;flex:1;">
+              <label class="btn-outline" style="height:32px;padding:0 12px;font-size:12px;cursor:pointer;align-self:flex-start;">
+                Choose cover image
+                <input type="file" id="abCoverFile" accept="image/*" style="display:none">
+              </label>
+              <span id="abCoverMeta" style="font-size:11px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">PNG, JPG or WebP — saved in full quality offline</span>
+            </div>
+          </div>
+        </div>
+        <div class="form-field">
+          <label>Jacket Colour</label>
+          <div class="swatch-row" id="swatchRow"></div>
+        </div>
+        <button class="btn-primary" type="submit" style="justify-content:center;width:100%">Add to shelf</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* Configure PDF.js worker if loaded */
+  if (window.pdfjsLib) {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  }
+
+  /* IndexedDB for persistent offline local PDF storage */
+  const DB_NAME = 'iiser_shelf_pdfs_v1';
+  const STORE_NAME = 'pdfs';
+  const COVER_STORE = 'covers';
+  const customCoverUrls = {};
+  function openPdfDB() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) { reject(new Error('IndexedDB unavailable')); return; }
+      const req = indexedDB.open(DB_NAME, 2);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+        if (!db.objectStoreNames.contains(COVER_STORE)) db.createObjectStore(COVER_STORE, { keyPath: 'id' });
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+  async function idbSaveCover(id, blob) {
+    const db = await openPdfDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(COVER_STORE, 'readwrite');
+      tx.objectStore(COVER_STORE).put({ id, blob, savedAt: Date.now() });
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+  async function idbGetCoverUrl(id) {
+    if (customCoverUrls[id]) return customCoverUrls[id];
+    try {
+      const db = await openPdfDB();
+      const rec = await new Promise((resolve) => {
+        const tx = db.transaction(COVER_STORE, 'readonly');
+        const req = tx.objectStore(COVER_STORE).get(id);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      });
+      if (rec && rec.blob) {
+        const url = URL.createObjectURL(rec.blob);
+        customCoverUrls[id] = url;
+        return url;
+      }
+    } catch {}
+    return null;
+  }
+  async function idbSavePdf(id, name, buffer) {
+    const db = await openPdfDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).put({ id, name, data: buffer, size: buffer.byteLength, savedAt: Date.now() });
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+  async function idbGetPdf(id) {
+    const db = await openPdfDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      const req = tx.objectStore(STORE_NAME).get(id);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => reject(req.error);
+    });
+  }
+  async function idbDeletePdf(id) {
+    const db = await openPdfDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).delete(id);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+  async function idbListIds() {
+    try {
+      const db = await openPdfDB();
+      return await new Promise((resolve) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).getAllKeys();
+        req.onsuccess = () => resolve(new Set(req.result || []));
+        req.onerror = () => resolve(new Set());
+      });
+    } catch { return new Set(); }
+  }
+
+  /* Verified Spring 2027 102 Core Syllabi */
+  const SYLLABI = {
+    BIO102: {
+      name: 'Genetics and Evolution', credits: '3', ltp: '2–1–0',
+      instructors: 'Prof. N. G. Prasad',
+      topics: [
+        ['Genetics & Mendelian ratios (4L)', 'Mendel’s laws; epistasis, pleiotropy, genetic interactions; molecular basis of Mendelian inheritance.'],
+        ['Chromosomes & linkage (3L)', 'Independent assortment, chromosomal abnormalities, sex-linked inheritance, dosage compensation, recombination mapping.'],
+        ['How evolution works (5L)', 'Natural selection, evidence for evolution, phylogenetics: phenetics and cladistics.'],
+        ['Genes in populations (4L)', 'Hardy-Weinberg equilibrium, selection, mutation, drift, neutral theory, dN/dS ratios.'],
+        ['Genome evolution (4L)', 'Eukaryotic, prokaryotic and organelle genomes, mutation, adaptive traits, regulatory evolution and evo-devo.'],
+        ['Quantitative Genetics (2L)', 'Polygenic inheritance, phenotypic variance, breeder’s equation, parent-offspring regression.'],
+        ['Species & speciation (4L)', 'Biological species concept, isolating barriers, mechanisms of speciation, adaptive radiation.']
+      ]
+    },
+    CHM102: {
+      name: 'Basic Organic Chemistry', credits: '3', ltp: '2–1–0',
+      instructors: 'Dr. Raj Kumar Roy, Prof. S. Arulananda Babu · Tutor: Dr. Manjot Kaur',
+      topics: [
+        ['Introduction & Nomenclature', 'Importance of organic molecules in life; nomenclature of diverse structures and functional groups.'],
+        ['Electronic & Steric Effects', 'Acidity, basicity, tautomerism, inductive, mesomeric, field and steric effects.'],
+        ['Stereochemistry', 'Conformational analysis (acyclic & cyclic), chirality, E/Z, R/S, P/M configurations, racemization, resolution.'],
+        ['Reaction Mechanisms', 'Substitution, addition (X, HX, boranes, hydroxylation, epoxidation), elimination (Hoffman & Saytzeff).'],
+        ['Selectivity & Intermediates', 'Chemo-, regio-, enantio- and stereo-selectivity; carbenes, nitrenes, benzynes, carbocations, carbanions, radicals.'],
+        ['Energetics & Aromaticity', 'Thermodynamic vs kinetic control, Hammond postulate; Hückel & Craig’s rules, heterocycles, polyaromatics.']
+      ]
+    },
+    EES102: {
+      name: 'Introduction to Environmental Sciences', credits: '2', ltp: '2–0–0',
+      instructors: 'Dr. Arvind Kumar Shakya, Prof. Baerbel Sinha, Dr. Sunil A. Patil',
+      topics: [
+        ['Earth Systems & Cycles', 'Geosphere, atmosphere, biosphere, evolution of life; biogeochemical cycles and anthropogenic perturbations.'],
+        ['Soil, Land Use & Agriculture', 'Soil loss, Green Revolution, forest ecosystems, agricultural footprints, future of food.'],
+        ['Biodiversity & Ecosystems', 'Conservation and utilization of biodiversity, biomes, landscapes, ecosystems.'],
+        ['Water Resources & Quality', 'Hydrological cycle, rainwater harvesting, water regulation, treatment and water footprint.'],
+        ['Energy & Climate Change', 'Renewables vs fossil fuels; radiation balance, albedo, greenhouse effect, climate impacts on India.'],
+        ['Air, Toxicology & Waste', 'Air pollutants, acute/chronic toxicity, POPs, wastewater/solid waste management, 3Rs, sustainable cities.']
+      ]
+    },
+    HSS102: {
+      name: 'Concepts in Humanities and Social Sciences', credits: '2', ltp: '2–0–0',
+      instructors: 'Prof. Anu Sabhlok, Dr. Ritajyoti Bandyopadhyay, Dr. Debdulal Saha',
+      topics: [
+        ['Caste', 'Perspectives from the margin, genealogies of formulations and practices, colonial conjuncture and postcolonial condition.'],
+        ['Class and Capital', 'Dialectical analysis (Hegel & Marx), capitalist mode of production, Indian capitalism, structure of Capital Vol. 1.'],
+        ['Gender', 'Gender as category of analysis, sex-gender debate, history of feminism, intersectionality, body and everyday life, queering.'],
+        ['Market', 'Basic concepts, evolution of market economies, types and forms of markets, government and policy roles.']
+      ]
+    },
+    MTH102: {
+      name: 'Probability and Statistics', credits: '3', ltp: '2–1–0',
+      instructors: 'Dr. Neeraja Sahasrabudhe',
+      topics: [
+        ['Combinatorics & Foundations', 'Counting (urn, coins, cards); axiomatic probability, conditional probability, independence.'],
+        ['Discrete Random Variables', 'PMF, standard discrete distributions, bivariate distributions, covariance, correlation coefficient.'],
+        ['Moments & Limit Theorems', 'Generating functions, Markov and Chebychev inequalities, sums of independent RVs, law of large numbers.'],
+        ['Continuous Random Variables', 'PDF, Gaussian and standard continuous distributions, bivariate extensions, central limit theorem.'],
+        ['Statistical Inference', 'Maximum likelihood estimation, method of moments, hypothesis testing, ANOVA, significance.']
+      ]
+    },
+    PHY102: {
+      name: 'Electromagnetism', credits: '3', ltp: '2–1–0',
+      instructors: 'Prof. Arvind · Tutors: Prof. Sanjeev Kumar, Prof. Rajeev Kapri',
+      topics: [
+        ['Electrostatics & Potential', 'Charges, distributions, Gauss’s law, electric potential, divergence and curl, work and energy.'],
+        ['Conductors & Dielectrics', 'Capacitors, uniqueness theorem, boundary-value problems, polarization, bound charges, linear dielectrics.'],
+        ['Electric Currents', 'Charge transport, current density, conductivity, Ohm’s law, energy dissipation.'],
+        ['Magnetostatics & Moving Charges', 'From Oersted to Einstein, reference frames, magnetic forces, vector potential, field transformations.'],
+        ['Magnetic Fields in Matter', 'Dia-, para- and ferromagnetism, bound currents, auxiliary field H, susceptibility and permeability.'],
+        ['Electrodynamics', 'Faraday’s law, electromagnetic induction, energy and momentum, displacement current, Maxwell’s equations.']
+      ]
+    }
+  };
+
+  /* Multi-source cover helper: tries well-known Amazon ISBN-10, Open Library, and Google Books covers */
+  function coverSources(b) {
+    const list = [];
+    if (b.covers && b.covers.length) return b.covers;
+    if (b.isbn10) list.push(`https://images-na.ssl-images-amazon.com/images/P/${encodeURIComponent(b.isbn10)}.01.LZZZZZZZ.jpg`);
+    if (b.isbn) list.push(`https://covers.openlibrary.org/b/isbn/${encodeURIComponent(b.isbn)}-L.jpg`);
+    if (b.gbid) list.push(`https://books.google.com/books/content?id=${encodeURIComponent(b.gbid)}&printsec=frontcover&img=1&zoom=1&source=gbs_api`);
+    return list;
+  }
+
+  /* Smart cover loader with automatic fallback chain */
+  function loadSmartCover(img, book) {
+    if (book.hasCustomCover) {
+      idbGetCoverUrl(book.id).then(url => {
+        if (url) {
+          img.onload = () => img.classList.add('loaded');
+          img.src = url;
+        } else {
+          img.remove();
+        }
+      });
+      return;
+    }
+    const sources = coverSources(book);
+    if (!sources.length) { img.remove(); return; }
+    let i = 0;
+    function tryNext() {
+      if (i >= sources.length) { img.remove(); return; }
+      img.src = sources[i++];
+    }
+    img.onload = () => {
+      if (img.naturalWidth >= 80 && img.naturalHeight >= 80) {
+        img.classList.add('loaded');
+      } else {
+        tryNext();
+      }
+    };
+    img.onerror = tryNext;
+    tryNext();
+  }
+
+  /* Sem 2 verified Spring 2027 102 core books */
+  const DEFAULT_SEM2_BOOKS = [
+    {
+      id: 'bio-herron', sem: 2, title: 'Evolutionary Analysis', author: 'Jon C. Herron & Scott Freeman',
+      cat: 'BIO102', edition: '5th Edition', pages: 848, year: 2013,
+      isbn10: '0321868994', isbn: '9780321868992', gbid: 'BfKaAAAAQBAJ',
+      cover: '#214b3c', spine: '#163429', endpaper: '#e6f0eb', endtext: '#14261f', ctext: '#f6f4ee', tilt: -16,
+      note: 'Primary BIO102 reading covering Mendelian inheritance, linkage, natural selection, phylogenetics, Hardy-Weinberg equilibrium, genome evolution, quantitative genetics, and speciation.'
+    },
+    {
+      id: 'chm-clayden', sem: 2, title: 'Organic Chemistry', author: 'J. Clayden, N. Greeves & S. G. Warren',
+      cat: 'CHM102', edition: '2nd Ed · OUP', pages: 1260, year: 2012,
+      isbn10: '0199270295', isbn: '9780199270293', gbid: 'kQgu2j_ber0C',
+      cover: '#1b3d6e', spine: '#122a4d', endpaper: '#f5c542', endtext: '#141414', ctext: '#f8f6f0', tilt: 12,
+      note: 'Lead CHM102 textbook explaining molecular structure, electronic and steric effects, stereochemistry, reaction mechanisms, selectivity, reactive intermediates, and aromaticity.'
+    },
+    {
+      id: 'chm-morrison', sem: 2, title: 'Organic Chemistry', author: 'R. T. Morrison, R. N. Boyd & S. Bhattacherjee',
+      cat: 'CHM102', edition: '6th Ed · Indian', pages: 1349, year: 2007,
+      isbn10: '0136436692', isbn: '9788177581690',
+      cover: '#c94c24', spine: '#963517', endpaper: '#f4efe6', endtext: '#1a1917', ctext: '#fff9f2', tilt: -8,
+      note: 'Classic Pearson reference building intuition in nomenclature, conformational analysis, nucleophilic/electrophilic substitution, addition, and elimination reactions.'
+    },
+    {
+      id: 'ees-withgott', sem: 2, title: 'Environment: The Science Behind the Stories', author: 'J. H. Withgott & M. Laposata',
+      cat: 'EES102', edition: '7th Ed · Pearson', pages: 768, year: 2021,
+      isbn10: '0135269148', isbn: '9780135269145',
+      cover: '#2d6a4f', spine: '#1b4332', endpaper: '#d8f3dc', endtext: '#152e22', ctext: '#f8faf8', tilt: 15,
+      note: 'Lead EES102 reading uniting earth systems, biogeochemical cycles, soil and agriculture, biodiversity conservation, freshwater resources, energy, and climate change.'
+    },
+    {
+      id: 'ees-girard', sem: 2, title: 'Principles of Environmental Chemistry', author: 'James E. Girard',
+      cat: 'EES102', edition: 'Jones & Bartlett', pages: 687, year: 2010,
+      isbn10: '0763759392', isbn: '9780763759391', gbid: '7vsB6dsfLkkC',
+      cover: '#3f5a4a', spine: '#2b3e33', endpaper: '#f4f1ea', endtext: '#1a1917', ctext: '#f5f4f0', tilt: -13,
+      note: 'Focused chemical perspective on tropospheric and stratospheric processes, air quality determinants, water treatment, toxicology, persistent pollutants, and waste disposal.'
+    },
+    {
+      id: 'hss-butler', sem: 2, title: 'Gender Trouble', author: 'Judith Butler',
+      cat: 'HSS102', edition: 'Routledge', pages: 272, year: 2011,
+      isbn10: '0415389550', isbn: '0415924995', gbid: 'wNv2oAEACAAJ',
+      cover: '#7c2d4a', spine: '#541d31', endpaper: '#f5e4ea', endtext: '#241017', ctext: '#fff6f9', tilt: 9,
+      note: 'Primary HSS102 text for the Gender module: examines the sex-gender debate, performativity, feminism as a social movement, and the subversion of identity.'
+    },
+    {
+      id: 'hss-case', sem: 2, title: 'Principles of Economics', author: 'K. E. Case, R. C. Fair & S. M. Oster',
+      cat: 'HSS102', edition: '10th Ed · Pearson', pages: 781, year: 2012,
+      isbn10: '0132552914', isbn: '9780132552912', gbid: 'SVcuAAAAQBAJ',
+      cover: '#264653', spine: '#182e38', endpaper: '#e7eff2', endtext: '#142228', ctext: '#f5f8f9', tilt: -18,
+      note: 'Core HSS102 reading for the Market module: covers evolution of market economies, types and forms of markets, price mechanisms, and government policy.'
+    },
+    {
+      id: 'mth-chung', sem: 2, title: 'Elementary Probability Theory', author: 'K. L. Chung & F. AitSahlia',
+      cat: 'MTH102', edition: '4th Ed · Springer', pages: 402, year: 2004,
+      isbn10: '038795578X', isbn: '9780387955780',
+      cover: '#1d4fd6', spine: '#153ba3', endpaper: '#ffe066', endtext: '#141414', ctext: '#ffffff', tilt: 11,
+      note: 'Primary MTH102 reading covering combinatorics, axiomatic probability, discrete and continuous random variables, generating functions, limit theorems, and inference.'
+    },
+    {
+      id: 'mth-isaac', sem: 2, title: 'The Pleasures of Probability', author: 'Richard Isaac',
+      cat: 'MTH102', edition: 'Springer UTM', pages: 259, year: 1995,
+      isbn10: '038794415X', isbn: '9780387944159', gbid: 'a_2vsIx4FQMC',
+      cover: '#e9c43b', spine: '#c29f1d', endpaper: '#141414', endtext: '#f4f1ea', ctext: '#141414', tilt: -6,
+      note: 'Concise Springer undergraduate text developing geometric and combinatorial intuition for conditional events, expectations, paradoxes, and random processes.'
+    },
+    {
+      id: 'phy-purcell', sem: 2, title: 'Electricity and Magnetism', author: 'E. M. Purcell',
+      cat: 'PHY102', edition: '2nd Ed · Berkeley Vol 2', pages: 484, year: 2008,
+      isbn10: '0070049084', isbn: '9780070049086', gbid: 'CRm70QEACAAJ',
+      cover: '#141414', spine: '#000000', endpaper: '#f26b1d', endtext: '#141414', ctext: '#f7f5ef', tilt: 17,
+      note: 'Primary PHY102 textbook connecting electrostatics, Gauss’s law, electric fields in matter, relativistic fields of moving charges, magnetostatics, and Maxwell’s equations.'
+    },
+    {
+      id: 'phy-feynman', sem: 2, title: 'The Feynman Lectures on Physics, Vol. 2', author: 'R. P. Feynman, R. B. Leighton & M. Sands',
+      cat: 'PHY102', edition: 'Narosa Publishing', pages: 702, year: 2008,
+      isbn10: '0465024947', isbn: '9788185015835',
+      cover: '#c92a2a', spine: '#961c1c', endpaper: '#f4f1ea', endtext: '#141414', ctext: '#fff8f8', tilt: -12,
+      note: 'Iconic conceptual walkthrough of vector calculus, dielectrics, magnetic materials, Faraday’s law, electromagnetic energy, and wave propagation.'
+    },
+    {
+      id: 'phy-griffiths', sem: 2, title: 'Introduction to Electrodynamics', author: 'David J. Griffiths',
+      cat: 'PHY102', edition: '3rd Ed · Dorling', pages: 576, year: 2007,
+      isbn10: '013805326X', isbn: '9780138053260', gbid: 'M8XvAAAAMAAJ',
+      cover: '#0f6a73', spine: '#094a51', endpaper: '#e6f4f5', endtext: '#0d2629', ctext: '#f5fbfc', tilt: 7,
+      note: 'Essential problem-solving companion for uniqueness theorems, boundary-value problems, polarization, bound currents, auxiliary field H, and electrodynamics.'
+    }
+  ];
+
+  const PALETTES = [
+    { cover: '#1b3d6e', spine: '#122a4d', endpaper: '#f5c542', endtext: '#141414', ctext: '#f8f6f0' },
+    { cover: '#214b3c', spine: '#163429', endpaper: '#e6f0eb', endtext: '#14261f', ctext: '#f6f4ee' },
+    { cover: '#c94c24', spine: '#963517', endpaper: '#f4efe6', endtext: '#1a1917', ctext: '#fff9f2' },
+    { cover: '#7c2d4a', spine: '#541d31', endpaper: '#f5e4ea', endtext: '#241017', ctext: '#fff6f9' },
+    { cover: '#141414', spine: '#000000', endpaper: '#f26b1d', endtext: '#141414', ctext: '#f7f5ef' },
+    { cover: '#0f6a73', spine: '#094a51', endpaper: '#e6f4f5', endtext: '#0d2629', ctext: '#f5fbfc' },
+    { cover: '#1d4fd6', spine: '#153ba3', endpaper: '#ffe066', endtext: '#141414', ctext: '#ffffff' }
+  ];
+
+  /* localStorage helpers */
+  const STORAGE_SHELF = 'iiser_sem2_shelf_v1';
+  const STORAGE_LINKS = 'iiser_sem2_pdf_links_v1';
+  const STORAGE_CUSTOM = 'iiser_custom_books_v1';
+  const STORAGE_PAGES = 'iiser_pdf_pages_v1';
+  const STORAGE_ANNOTS = 'iiser_pdf_annots_v1';
+  const STORAGE_BOOKMARKS = 'iiser_pdf_bookmarks_v1';
+  const STORAGE_SEM = 'iiser_active_sem_v1';
+
+  function loadJSON(key, fallback) {
+    try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }
+    catch { return fallback; }
+  }
+  function saveJSON(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+  }
+
+  let savedIds = new Set(loadJSON(STORAGE_SHELF, []));
+  let pdfLinks = loadJSON(STORAGE_LINKS, {});
+  let customBooks = loadJSON(STORAGE_CUSTOM, []);
+  let lastPages = loadJSON(STORAGE_PAGES, {});
+  let allAnnots = loadJSON(STORAGE_ANNOTS, {});
+  let allBookmarks = loadJSON(STORAGE_BOOKMARKS, {});
+  let idbSavedIds = new Set();
+  let activeSem = Number(loadJSON(STORAGE_SEM, 2)) || 2;
+
+  function allBooks() { return [...DEFAULT_SEM2_BOOKS, ...customBooks]; }
+  function semBooks(sem) { return allBooks().filter(b => (b.sem || 2) === sem); }
+  function findBookById(id) { return allBooks().find(b => b.id === id) || null; }
+  function hasSource(id) { return Boolean(pdfLinks[id] || idbSavedIds.has(id)); }
+
+  /* App State */
+  let W = window.innerWidth;
+  let H = window.innerHeight;
+  let isMobile = W < 760;
+  let mode = 'orbit';
+  let activeCat = null;
+  let searchQuery = '';
+  let focusedIdx = -1;
+  let hoverIdx = -1;
+  let dragIdx = -1;
+  let spinDragging = false;
+  let lastPX = 0, lastPY = 0;
+  let pvX = 0, pvY = 0;
+  let movedDist = 0;
+  let mx = 0.5, my = 0.5;
+  let pxAbs = -9999, pyAbs = -9999;
+  let phase = 0, phaseV = 0;
+  let startTime = performance.now();
+  let focusOpenTimer = null;
+  let items = [];
+  let currentBooks = [];
+
+  /* Reader modal state */
+  let activeModalBook = null;
+  let activeModalTab = 'pdf';
+  let showSourceEditor = false;
+  let pdfDocInstance = null;
+  let pdfPageNum = 1;
+  let pdfScale = 1.25;
+  let pdfRotation = 0;
+  let pdfReadMode = 'paper'; // paper | sepia | night
+  let showThumbs = true;
+  let thumbObserver = null;
+  let pageObserver = null;
+  let pdfBaseW = 612, pdfBaseH = 792;
+  let pdfRenderGen = 0;
+  let zoomWheelTimer = null;
+  let pdfRendering = false;
+  let pdfPendingPage = null;
+  let annotTool = 'select'; // select | highlight | pen | line | rect | circle
+  let annotColor = '#ffe066';
+  let isModalFs = false;
+  let isZenBars = false;
+  let isDrawingAnnot = false;
+  let activeStroke = null;
+  const ANNOT_COLORS = ['#ffe066', '#4ade80', '#f472b6', '#60a5fa', '#ef4444', '#141414'];
+
+  /* DOM refs */
+  const stage = document.getElementById('stage');
+  const tooltip = document.getElementById('tooltip');
+  const toastEl = document.getElementById('toast');
+  const topCounter = document.getElementById('topCounter');
+  const heroSubline = document.getElementById('heroSubline');
+  const chipsEl = document.getElementById('chips');
+  const emptySemNote = document.getElementById('emptySemNote');
+  const emptySemText = document.getElementById('emptySemText');
+  const searchInput = document.getElementById('searchInput');
+  const searchDrop = document.getElementById('searchDrop');
+  const shelfBtn = document.getElementById('shelfBtn');
+  const shelfCount = document.getElementById('shelfCount');
+  const shelfDrop = document.getElementById('shelfDrop');
+  const shelfDropBody = document.getElementById('shelfDropBody');
+  const shelfDropMeta = document.getElementById('shelfDropMeta');
+  const ctaBtn = document.getElementById('ctaBtn');
+  const ctaLabel = document.getElementById('ctaLabel');
+  const orbitBtn = document.getElementById('orbitBtn');
+  const gridBtn = document.getElementById('gridBtn');
+  const miniBook = document.getElementById('miniBook');
+  const miniInner = document.getElementById('miniInner');
+  const semTrack = document.getElementById('semTrack');
+  const semPillBg = document.getElementById('semPillBg');
+  const focusClose = document.getElementById('focusClose');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const modalBack = document.getElementById('modalBack');
+  const mTitle = document.getElementById('mTitle');
+  const mSub = document.getElementById('mSub');
+  const mBody = document.getElementById('mBody');
+  const mClose = document.getElementById('mClose');
+  const mToggleSrc = document.getElementById('mToggleSrc');
+  const mFullscreen = document.getElementById('mFullscreen');
+  const readerModalEl = modalBack.querySelector('.modal');
+  const mNewTab = document.getElementById('mNewTab');
+  const addModalBack = document.getElementById('addModalBack');
+  const addBookForm = document.getElementById('addBookForm');
+  const abSem = document.getElementById('abSem');
+
+  const THROW_TOASTS = ['Nice throw.', 'It always comes back.', 'Gravity: optional.'];
+  const K = { x: 120, y: 120, z: 140, rx: 160, ry: 160, rz: 120, s: 170, o: 90, open: 110 };
+  const DAMP = { x: 17, y: 17, z: 20, rx: 18, ry: 18, rz: 15, s: 21, o: 19, open: 20 };
+
+  function esc(str) { return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
+  function norm(str) { return String(str).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  function getDims() {
+    isMobile = W < 760;
+    const bw = isMobile ? Math.min(W * 0.29, 130) : Math.max(124, Math.min(W * 0.116, 206));
+    const bh = bw * 1.327;
+    return { bw, bh };
+  }
+
+  /* Ring geometry */
+  let ringSamples = [];
+  function buildRing() {
+    const rx = (isMobile ? 0.48 : 0.415) * W;
+    const ry = (isMobile ? 0.39 : 0.37) * H;
+    const cx = W * 0.5;
+    const cy = H * (isMobile ? 0.5 : 0.495);
+    const N = 720;
+    const pts = [];
+    let total = 0;
+    for (let i = 0; i <= N; i++) {
+      const a = (i / N) * Math.PI * 2;
+      const ca = Math.cos(a), sa = Math.sin(a);
+      const x = cx + Math.sign(ca) * Math.pow(Math.abs(ca), 0.5) * rx;
+      const y = cy + Math.sign(sa) * Math.pow(Math.abs(sa), 0.5) * ry;
+      if (i > 0) total += Math.hypot(x - pts[i - 1].x, y - pts[i - 1].y);
+      pts.push({ x, y, len: total });
+    }
+    ringSamples = pts.map(p => ({ x: p.x, y: p.y, u: p.len / total }));
+  }
+
+  function sampleRing(u) {
+    u = ((u % 1) + 1) % 1;
+    let lo = 0, hi = ringSamples.length - 1;
+    while (lo < hi - 1) {
+      const mid = (lo + hi) >> 1;
+      if (ringSamples[mid].u <= u) lo = mid; else hi = mid;
+    }
+    const a = ringSamples[lo], b = ringSamples[hi];
+    const span = b.u - a.u || 1;
+    const t = (u - a.u) / span;
+    return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+  }
+
+  /* Semester Tabs (Sem 1 -> Sem 10) with sliding spring indicator */
+  function buildSemTabs() {
+    semTrack.querySelectorAll('.sem-btn').forEach(el => el.remove());
+    for (let s = 1; s <= 10; s++) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sem-btn' + (s === activeSem ? ' active' : '');
+      btn.dataset.sem = s;
+      const hasB = semBooks(s).length > 0;
+      btn.innerHTML = `Sem ${s}${hasB ? '<span class="sem-dot"></span>' : ''}`;
+      btn.addEventListener('click', () => switchSemester(s));
+      semTrack.appendChild(btn);
+    }
+    positionSemPill();
+  }
+
+  function positionSemPill() {
+    const activeBtn = semTrack.querySelector(`.sem-btn[data-sem="${activeSem}"]`);
+    if (!activeBtn) return;
+    semPillBg.style.width = `${activeBtn.offsetWidth}px`;
+    semPillBg.style.transform = `translateX(${activeBtn.offsetLeft}px)`;
+    activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+  }
+
+  function switchSemester(sem) {
+    if (sem === activeSem && items.length === semBooks(sem).length) return;
+    closeFocus();
+    activeSem = sem;
+    saveJSON(STORAGE_SEM, activeSem);
+    activeCat = null;
+    searchQuery = '';
+    searchInput.value = '';
+    searchDrop.classList.remove('open');
+    buildSemTabs();
+    mountSemesterStage();
+    renderChips();
+    showToast(`Semester ${sem} shelf`);
+  }
+
+  /* Mount books for active semester */
+  function mountSemesterStage() {
+    stage.innerHTML = '';
+    currentBooks = semBooks(activeSem);
+    startTime = performance.now();
+    hoverIdx = -1;
+    dragIdx = -1;
+    focusedIdx = -1;
+
+    const courseCount = new Set(currentBooks.map(b => b.cat)).size;
+    topCounter.textContent = currentBooks.length
+      ? `${currentBooks.length} text${currentBooks.length === 1 ? '' : 's'} · ${courseCount} course${courseCount === 1 ? '' : 's'}`
+      : `Sem ${activeSem} · Empty`;
+    heroSubline.textContent = activeSem === 2
+      ? 'Spring 2027 · Semester 2 · 102-level core readings at IISER Mohali.'
+      : `Semester ${activeSem} · Your personal IISER Mohali course library.`;
+    searchInput.placeholder = currentBooks.length
+      ? `Search ${currentBooks.length} Sem ${activeSem} books`
+      : `Search Sem ${activeSem} books`;
+
+    emptySemNote.classList.toggle('show', currentBooks.length === 0);
+    emptySemText.textContent = `No books in Semester ${activeSem} yet. Add your textbooks with a Drive link or local PDF.`;
+
+    items = currentBooks.map((b, i) => {
+      const seed = Math.sin(i * 91.7) * 0.5 + 0.5;
+      const shadow = document.createElement('div');
+      shadow.className = 'bshadow';
+      stage.appendChild(shadow);
+
+      const el = document.createElement('div');
+      el.className = 'book';
+      el.dataset.idx = i;
+      el.style.setProperty('--cover', b.cover);
+      el.style.setProperty('--spine', b.spine);
+      el.style.setProperty('--endpaper', b.endpaper || '#f4f1ea');
+      el.style.setProperty('--endtext', b.endtext || '#141414');
+      el.style.setProperty('--ctext', b.ctext || '#ffffff');
+
+      el.innerHTML = `
+        <div class="b3d">
+          <div class="face back"></div>
+          <div class="face spine"><span class="spine-text">${esc(b.title)}</span></div>
+          <div class="face edge fore"></div>
+          <div class="face edge-h top-edge"></div>
+          <div class="face edge-h bot-edge"></div>
+          <div class="page1">
+            <div>
+              <div class="p1-cat">${esc(b.cat)} · ${esc(b.edition || 'Textbook')}</div>
+              <div class="p1-title">${esc(b.title)}</div>
+              <div class="p1-note">${esc(b.note || `Added to Semester ${activeSem}. Open to link your Drive or local PDF.`)}</div>
+            </div>
+            <div class="p1-foot">
+              <span>${esc(b.author.split('&')[0].trim())}</span>
+              <span>${b.year || ''}</span>
+            </div>
+          </div>
+          <div class="front">
+            <div class="cv">
+              <div class="cv-typo">
+                <div class="cv-top"><span>${esc(b.cat)}</span><span class="cv-dot"></span></div>
+                <div class="cv-mid">
+                  <div class="cv-rule"></div>
+                  <div class="cv-title">${esc(b.title)}</div>
+                  <div class="cv-sub">${esc(b.edition || `Sem ${activeSem}`)}</div>
+                </div>
+                <div class="cv-bot">
+                  <span class="cv-auth">${esc(b.author)}</span>
+                  <span>${b.year || ''}</span>
+                </div>
+              </div>
+              <img alt="${esc(b.title)} cover" decoding="async" loading="eager">
+              <div class="cv-status-dot ${hasSource(b.id) ? 'ready' : ''}" title="PDF ready"></div>
+              <div class="sheen"></div>
+            </div>
+            <div class="inside">
+              <div class="inside-label">IISER Mohali · Sem ${activeSem}</div>
+              <div class="inside-stamp">${esc(b.cat)}</div>
+            </div>
+          </div>
+        </div>
+      `;
+      loadSmartCover(el.querySelector('.cv img'), b);
+      stage.appendChild(el);
+
+      el.addEventListener('pointerenter', () => {
+        if (focusedIdx === -1 && dragIdx === -1) {
+          hoverIdx = i;
+          tooltip.innerHTML = `<b>${esc(b.title)}</b><span>${esc(b.cat)} · ${esc(b.author.split(',')[0])}</span>`;
+          tooltip.classList.add('show');
+        }
+      });
+      el.addEventListener('pointerleave', () => {
+        if (hoverIdx === i) { hoverIdx = -1; tooltip.classList.remove('show'); }
+      });
+      el.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        e.stopPropagation();
+        if (focusedIdx === i) { items[i].manualOpen = !items[i].manualOpen; return; }
+        if (focusedIdx !== -1) return;
+        dragIdx = i;
+        movedDist = 0;
+        lastPX = e.clientX;
+        lastPY = e.clientY;
+        pvX = pvY = 0;
+        el.classList.add('dragging');
+        tooltip.classList.remove('show');
+        try { el.setPointerCapture(e.pointerId); } catch {}
+      });
+
+      return {
+        b, i, seed, el, shadow,
+        baseTilt: b.tilt ?? ((i % 2 === 0 ? -1 : 1) * (8 + (i * 3) % 10)),
+        released: false,
+        releaseAt: 0.12 + i * 0.055,
+        manualOpen: true,
+        p: { x: W / 2, y: H * 0.49, z: 0, rx: 0, ry: 0, rz: b.tilt || 0, s: 0.15, o: 0, open: 0 },
+        v: { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, s: 0, o: 0, open: 0 },
+        t: { x: W / 2, y: H * 0.49, z: 0, rx: 0, ry: 0, rz: b.tilt || 0, s: 0.15, o: 0, open: 0 }
+      };
+    });
+
+    paintMini();
+  }
+
+  function refreshReadyDots() {
+    items.forEach(it => {
+      const dot = it.el.querySelector('.cv-status-dot');
+      if (dot) dot.classList.toggle('ready', hasSource(it.b.id));
+    });
+    if (focusedIdx !== -1) renderFocusPanel(focusedIdx);
+  }
+
+  function renderChips() {
+    chipsEl.innerHTML = '';
+    const cats = [...new Set(currentBooks.map(b => b.cat))];
+    cats.forEach(cat => {
+      const count = currentBooks.filter(b => b.cat === cat).length;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chip' + (activeCat === cat ? ' active' : '');
+      btn.innerHTML = `${esc(cat)} <span class="c-n">${count}</span>`;
+      btn.addEventListener('click', () => {
+        activeCat = activeCat === cat ? null : cat;
+        renderChips();
+        kickBooks(25, 16);
+      });
+      chipsEl.appendChild(btn);
+    });
+  }
+
+  function kickBooks(rzAmt = 140, zAmt = 220) {
+    items.forEach(it => {
+      it.v.rz += (Math.random() - 0.5) * rzAmt;
+      it.v.z += (Math.random() - 0.5) * zAmt;
+    });
+  }
+
+  function isActive(b) {
+    const catOk = !activeCat || b.cat === activeCat;
+    if (!catOk) return false;
+    if (!searchQuery.trim()) return true;
+    const q = norm(searchQuery.trim());
+    const sylName = SYLLABI[b.cat] ? SYLLABI[b.cat].name : '';
+    return norm(b.title).includes(q) || norm(b.author).includes(q) || norm(b.cat).includes(q) || norm(sylName).includes(q);
+  }
+
+  /* Mini flipping book */
+  let miniIdx = 0;
+  function paintMini() {
+    const pool = currentBooks.length ? currentBooks : DEFAULT_SEM2_BOOKS;
+    const b = pool[miniIdx % pool.length];
+    miniInner.style.setProperty('--cover', b.cover);
+    miniInner.style.setProperty('--endpaper', b.endpaper || '#f5c542');
+    miniInner.innerHTML = `<span class="mini-dot"></span><img alt="" decoding="async">`;
+    loadSmartCover(miniInner.querySelector('img'), b);
+  }
+  setInterval(() => {
+    miniInner.classList.add('flip');
+    setTimeout(() => { miniIdx++; paintMini(); miniInner.classList.remove('flip'); }, 260);
+  }, 2600);
+
+  miniBook.addEventListener('click', (e) => {
+    e.stopPropagation();
+    items.forEach(it => {
+      it.baseTilt = (Math.random() - 0.5) * 34;
+      it.v.rz += (Math.random() - 0.5) * 260;
+      it.v.z += 120 + Math.random() * 200;
+      it.v.x += (Math.random() - 0.5) * 180;
+      it.v.y += (Math.random() - 0.5) * 140;
+    });
+    phaseV += (Math.random() > 0.5 ? 1 : -1) * 0.08;
+    showToast('Shelf shuffled.');
+  });
+
+  /* Mode switch */
+  function setMode(next) {
+    if (mode === next) return;
+    mode = next;
+    document.body.classList.toggle('grid', mode === 'grid');
+    orbitBtn.classList.toggle('active', mode === 'orbit');
+    gridBtn.classList.toggle('active', mode === 'grid');
+    ctaLabel.textContent = mode === 'grid' ? 'Back to Orbit' : 'View Collections';
+    kickBooks(180, 260);
+  }
+  ctaBtn.addEventListener('click', () => setMode(mode === 'orbit' ? 'grid' : 'orbit'));
+  orbitBtn.addEventListener('click', () => setMode('orbit'));
+  gridBtn.addEventListener('click', () => setMode('grid'));
+  document.getElementById('wordmark').addEventListener('click', () => {
+    closeFocus();
+    activeCat = null;
+    searchQuery = '';
+    searchInput.value = '';
+    renderChips();
+    setMode('orbit');
+    searchDrop.classList.remove('open');
+  });
+
+  /* Focus View */
+  function openFocus(idx) {
+    if (idx < 0 || idx >= items.length) return;
+    focusedIdx = idx;
+    hoverIdx = -1;
+    tooltip.classList.remove('show');
+    shelfDrop.classList.remove('open');
+    searchDrop.classList.remove('open');
+    document.body.classList.add('focus');
+    items[idx].manualOpen = true;
+    clearTimeout(focusOpenTimer);
+    items.forEach((it, k) => { if (k !== idx) it.t.open = 0; });
+    renderFocusPanel(idx);
+    focusOpenTimer = setTimeout(() => { if (focusedIdx === idx) items[idx].manualOpen = true; }, 650);
+  }
+
+  function closeFocus() {
+    if (focusedIdx === -1) return;
+    clearTimeout(focusOpenTimer);
+    if (items[focusedIdx]) items[focusedIdx].manualOpen = false;
+    focusedIdx = -1;
+    document.body.classList.remove('focus');
+    kickBooks(60, 80);
+  }
+
+  function renderFocusPanel(idx) {
+    const b = items[idx].b;
+    const syl = SYLLABI[b.cat];
+    document.getElementById('fpEyebrow').textContent = `${b.cat} · ${b.edition || 'Textbook'}${b.year ? ` · ${b.year}` : ''}`;
+    document.getElementById('fpTitle').textContent = b.title;
+    document.getElementById('fpAuthor').textContent = `by ${b.author}`;
+    document.getElementById('fpInstructor').textContent = syl ? `${syl.name} — ${syl.instructors}` : `Semester ${b.sem || activeSem} Library`;
+    document.getElementById('fpPages').textContent = b.pages ? `${b.pages} pp` : '—';
+    document.getElementById('fpCredits').textContent = syl ? syl.credits : '—';
+    document.getElementById('fpLtp').textContent = syl ? syl.ltp : '—';
+    document.getElementById('fpNote').textContent = b.note || `Personal book saved in Semester ${b.sem || activeSem}. Link a Google Drive PDF or upload a local copy to read seamlessly inside the viewer.`;
+
+    const rb = document.getElementById('fpReadBtn');
+    if (idbSavedIds.has(b.id)) {
+      rb.innerHTML = `<span class="ready-dot"></span> Read book · Offline`;
+    } else if (pdfLinks[b.id]) {
+      rb.innerHTML = `<span class="ready-dot"></span> Read book · Drive`;
+    } else {
+      rb.textContent = 'Read book';
+    }
+
+    const saved = savedIds.has(b.id);
+    const sb = document.getElementById('fpShelfBtn');
+    sb.classList.toggle('saved', saved);
+    sb.textContent = saved ? 'On your shelf ✓' : 'Add to shelf';
+  }
+
+  focusClose.addEventListener('click', closeFocus);
+  prevBtn.addEventListener('click', () => { if (items.length) openFocus((focusedIdx - 1 + items.length) % items.length); });
+  nextBtn.addEventListener('click', () => { if (items.length) openFocus((focusedIdx + 1) % items.length); });
+  document.getElementById('fpFlipBtn').addEventListener('click', () => { if (focusedIdx !== -1) items[focusedIdx].manualOpen = !items[focusedIdx].manualOpen; });
+  document.getElementById('fpReadBtn').addEventListener('click', () => { if (focusedIdx !== -1) openModal(items[focusedIdx].b, 'pdf'); });
+  document.getElementById('fpShelfBtn').addEventListener('click', () => {
+    if (focusedIdx === -1) return;
+    const b = items[focusedIdx].b;
+    if (savedIds.has(b.id)) {
+      savedIds.delete(b.id);
+      saveJSON(STORAGE_SHELF, [...savedIds]);
+      updateShelfUI();
+      renderFocusPanel(focusedIdx);
+      showToast('Removed from shelf.');
+    } else {
+      savedIds.add(b.id);
+      saveJSON(STORAGE_SHELF, [...savedIds]);
+      flyToShelf(focusedIdx);
+      renderFocusPanel(focusedIdx);
+    }
+  });
+
+  /* Fly-to-shelf animation */
+  function flyToShelf(idx) {
+    const it = items[idx];
+    const from = it.el.getBoundingClientRect();
+    const to = shelfBtn.getBoundingClientRect();
+    const clone = document.createElement('div');
+    clone.className = 'fly-clone';
+    clone.style.cssText = `left:${from.left + from.width * 0.25}px;top:${from.top + from.height * 0.2}px;width:${Math.max(54, from.width * 0.45)}px;height:${Math.max(72, from.height * 0.45)}px;background:${it.b.cover};`;
+    const cImg = document.createElement('img');
+    cImg.style.cssText = 'width:100%;height:100%;object-fit:cover;';
+    clone.appendChild(cImg);
+    loadSmartCover(cImg, it.b);
+    document.body.appendChild(clone);
+
+    const dx = (to.left + to.width / 2) - (from.left + from.width / 2);
+    const dy = (to.top + to.height / 2) - (from.top + from.height / 2);
+    const dur = 820;
+    const t0 = performance.now();
+    function step(now) {
+      const t = Math.min(1, (now - t0) / dur);
+      const e = 1 - Math.pow(1 - t, 3);
+      const arcY = -Math.sin(t * Math.PI) * 110;
+      const sc = 1 - 0.9 * e;
+      clone.style.transform = `translate(${dx * e}px, ${dy * e + arcY}px) rotate(${e * 320}deg) scale(${sc})`;
+      clone.style.opacity = t > 0.8 ? String(1 - (t - 0.8) / 0.2) : '1';
+      if (t < 1) requestAnimationFrame(step);
+      else { clone.remove(); updateShelfUI(true); }
+    }
+    requestAnimationFrame(step);
+  }
+
+  function updateShelfUI(bump = false) {
+    shelfCount.textContent = savedIds.size;
+    shelfDropMeta.textContent = `${savedIds.size} saved`;
+    if (bump) {
+      shelfBtn.classList.remove('bump');
+      void shelfBtn.offsetWidth;
+      shelfBtn.classList.add('bump');
+    }
+    const list = allBooks().filter(b => savedIds.has(b.id));
+    if (!list.length) {
+      shelfDropBody.innerHTML = `<div class="shelf-empty">No saved readings yet. Open any book and click “Add to shelf”.</div>`;
+      return;
+    }
+    const grid = document.createElement('div');
+    grid.className = 'shelf-list';
+    list.forEach(b => {
+      const tile = document.createElement('div');
+      tile.className = 'shelf-tile';
+      tile.style.setProperty('--cover', b.cover);
+      tile.innerHTML = `<span>${esc(b.cat)}</span><img alt="${esc(b.title)}">`;
+      loadSmartCover(tile.querySelector('img'), b);
+      tile.title = `${b.title} (Sem ${b.sem || 2})`;
+      tile.addEventListener('click', () => {
+        shelfDrop.classList.remove('open');
+        const targetSem = b.sem || 2;
+        if (activeSem !== targetSem) switchSemester(targetSem);
+        const foundIdx = items.findIndex(it => it.b.id === b.id);
+        if (foundIdx !== -1) openFocus(foundIdx);
+      });
+      grid.appendChild(tile);
+    });
+    shelfDropBody.innerHTML = '';
+    shelfDropBody.appendChild(grid);
+  }
+  shelfBtn.addEventListener('click', (e) => { e.stopPropagation(); shelfDrop.classList.toggle('open'); searchDrop.classList.remove('open'); });
+
+  /* Search dropdown */
+  let sActive = -1, sMatches = [];
+  function highlight(text, q) {
+    if (!q) return esc(text);
+    const nT = norm(text), nQ = norm(q);
+    const pos = nT.indexOf(nQ);
+    if (pos === -1) return esc(text);
+    return esc(text.slice(0, pos)) + `<mark class="hl">${esc(text.slice(pos, pos + q.length))}</mark>` + esc(text.slice(pos + q.length));
+  }
+  function renderSearch() {
+    const q = searchInput.value.trim();
+    searchQuery = q;
+    if (!q) { searchDrop.classList.remove('open'); return; }
+    const nQ = norm(q);
+    sMatches = items.map((it, idx) => ({ b: it.b, idx })).filter(({ b }) => {
+      const sylName = SYLLABI[b.cat] ? SYLLABI[b.cat].name : '';
+      return norm(b.title).includes(nQ) || norm(b.author).includes(nQ) || norm(b.cat).includes(nQ) || norm(sylName).includes(nQ);
+    });
+    sActive = sMatches.length ? 0 : -1;
+    searchDrop.innerHTML = '';
+    if (!sMatches.length) {
+      searchDrop.innerHTML = `<div class="s-empty">No books match “${esc(q)}” in Sem ${activeSem}</div>`;
+    } else {
+      sMatches.forEach(({ b, idx }, k) => {
+        const row = document.createElement('div');
+        row.className = 's-item' + (k === sActive ? ' active' : '');
+        row.style.setProperty('--cover', b.cover);
+        row.innerHTML = `<div class="s-thumb"><span>${esc(b.cat.slice(0,3))}</span><img alt=""></div><div class="s-meta"><div class="s-title">${highlight(b.title, q)}</div><div class="s-sub">${highlight(b.cat, q)} · ${highlight(b.author, q)}</div></div>`;
+        loadSmartCover(row.querySelector('img'), b);
+        row.addEventListener('click', () => { searchDrop.classList.remove('open'); openFocus(idx); });
+        searchDrop.appendChild(row);
+      });
+    }
+    searchDrop.classList.add('open');
+  }
+  searchInput.addEventListener('input', renderSearch);
+  searchInput.addEventListener('focus', () => { if (searchInput.value.trim()) renderSearch(); });
+  searchInput.addEventListener('keydown', (e) => {
+    if (!searchDrop.classList.contains('open') || !sMatches.length) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); sActive = (sActive + 1) % sMatches.length; [...searchDrop.querySelectorAll('.s-item')].forEach((el, k) => el.classList.toggle('active', k === sActive)); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); sActive = (sActive - 1 + sMatches.length) % sMatches.length; [...searchDrop.querySelectorAll('.s-item')].forEach((el, k) => el.classList.toggle('active', k === sActive)); }
+    else if (e.key === 'Enter') { e.preventDefault(); openFocus(sMatches[sActive].idx); }
+  });
+
+  /* Auto-converting Drive links */
+  function toEmbedUrl(url) {
+    if (!url) return '';
+    let m = url.match(/drive\.google\.com\/file\/d\/([^/?#]+)/);
+    if (m) return `https://drive.google.com/file/d/${m[1]}/preview`;
+    m = url.match(/drive\.google\.com\/(?:open|uc)\?(?:.*&)?id=([^&#]+)/);
+    if (m) return `https://drive.google.com/file/d/${m[1]}/preview`;
+    return url;
+  }
+
+  /* Reader & Syllabus Modal with IndexedDB + PDF.js auto-open */
+  async function openModal(book, tab = 'pdf') {
+    activeModalBook = book;
+    activeModalTab = tab;
+    showSourceEditor = false; // Auto-open saved source immediately without asking!
+    const syl = SYLLABI[book.cat];
+    mTitle.textContent = book.title;
+    mSub.textContent = `${book.cat}${syl ? `: ${syl.name}` : ''} · ${book.author}`;
+    document.querySelectorAll('.mtab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+    modalBack.classList.add('open');
+    await renderModalBody();
+  }
+
+  function setModalFullscreen(on) {
+    isModalFs = on;
+    readerModalEl.classList.toggle('is-fullscreen', on);
+    modalBack.classList.toggle('has-fs', on);
+    mFullscreen.textContent = on ? 'Exit fullscreen' : 'Fullscreen';
+    if (!on && document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    } else if (on && readerModalEl.requestFullscreen) {
+      readerModalEl.requestFullscreen().catch(() => {});
+    }
+    if (pdfDocInstance) setTimeout(() => queueRenderPage(pdfPageNum), 120);
+  }
+  mFullscreen.addEventListener('click', () => setModalFullscreen(!isModalFs));
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement && isModalFs) {
+      isModalFs = false;
+      readerModalEl.classList.remove('is-fullscreen');
+      modalBack.classList.toggle('has-fs', isZenBars);
+      mFullscreen.textContent = 'Fullscreen';
+      if (pdfDocInstance) setTimeout(() => queueRenderPage(pdfPageNum), 120);
+    }
+  });
+
+  const TOOL_LABELS = { select: 'Scroll', highlight: 'Highlighter', pen: 'Doodle', line: 'Line', rect: 'Box', circle: 'Circle' };
+  function syncZenChip() {
+    const dot = document.getElementById('zenDot');
+    const lbl = document.getElementById('zenToolLbl');
+    if (!dot || !lbl) return;
+    lbl.textContent = TOOL_LABELS[annotTool] || 'Scroll';
+    dot.style.display = annotTool === 'select' ? 'none' : 'inline-block';
+    dot.style.background = annotColor;
+  }
+  function setZenBars(on) {
+    isZenBars = on;
+    readerModalEl.classList.toggle('zen-bars', on);
+    modalBack.classList.toggle('has-fs', on || isModalFs);
+    syncZenChip();
+    const hb = document.getElementById('pdfHideUiBtn');
+    if (hb) hb.textContent = on ? 'Show UI' : 'Hide UI';
+  }
+  document.getElementById('zenShowBtn').addEventListener('click', () => setZenBars(false));
+
+  function closeModal() {
+    if (isZenBars) setZenBars(false);
+    if (isModalFs) setModalFullscreen(false);
+    modalBack.classList.remove('open');
+    if (thumbObserver) { thumbObserver.disconnect(); thumbObserver = null; }
+    if (pageObserver) { pageObserver.disconnect(); pageObserver = null; }
+    pdfRenderGen++;
+    pdfDocInstance = null;
+  }
+
+  mToggleSrc.addEventListener('click', () => {
+    showSourceEditor = !showSourceEditor;
+    renderModalBody();
+  });
+
+  /* Continuous multi-page PDF engine: seamless scrolling + lazy high-DPR canvas rendering */
+  function syncPageHeader(num) {
+    if (!pdfDocInstance) return;
+    pdfPageNum = Math.max(1, Math.min(pdfDocInstance.numPages, num));
+    const pIn = document.getElementById('pdfPageIn');
+    const pTot = document.getElementById('pdfPageTotal');
+    const pPrev = document.getElementById('pdfPrevBtn');
+    const pNext = document.getElementById('pdfNextBtn');
+    if (pIn && document.activeElement !== pIn) pIn.value = pdfPageNum;
+    if (pTot) pTot.textContent = `/ ${pdfDocInstance.numPages}`;
+    if (pPrev) pPrev.disabled = pdfPageNum <= 1;
+    if (pNext) pNext.disabled = pdfPageNum >= pdfDocInstance.numPages;
+    syncActiveThumb(pdfPageNum);
+    syncBookmarkBtn(pdfPageNum);
+    if (activeModalBook) {
+      lastPages[activeModalBook.id] = pdfPageNum;
+      saveJSON(STORAGE_PAGES, lastPages);
+    }
+  }
+
+  function scrollToPage(num, smooth = true) {
+    if (!pdfDocInstance) return;
+    const clamped = Math.max(1, Math.min(pdfDocInstance.numPages, num));
+    const slot = document.querySelector(`.pdfjs-page-slot[data-page="${clamped}"]`);
+    const stageEl = document.getElementById('pdfjsStage');
+    if (slot && stageEl) {
+      const targetTop = Math.max(0, slot.offsetTop - 12);
+      stageEl.scrollTo({ top: targetTop, behavior: smooth ? 'smooth' : 'auto' });
+      syncPageHeader(clamped);
+    }
+  }
+
+  async function renderSlotPage(slot, gen) {
+    if (!pdfDocInstance || gen !== pdfRenderGen) return;
+    const num = Number(slot.dataset.page);
+    if (slot.dataset.renderedScale === `${pdfScale}:${pdfRotation}` && slot.dataset.rendered === '1') return;
+    slot.dataset.rendered = 'loading';
+    try {
+      const page = await pdfDocInstance.getPage(num);
+      if (!pdfDocInstance || gen !== pdfRenderGen) return;
+      const vp = page.getViewport({ scale: pdfScale, rotation: pdfRotation });
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.floor(vp.width);
+      const h = Math.floor(vp.height);
+      slot.style.width = `${w}px`;
+      slot.style.height = `${h}px`;
+
+      const canvas = slot.querySelector('canvas.pdfjs-page-canvas');
+      if (!canvas) return;
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+      canvas.style.width = `${w}px`;
+      canvas.style.height = `${h}px`;
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      await page.render({ canvasContext: ctx, viewport: vp }).promise;
+      if (gen !== pdfRenderGen) return;
+      slot.dataset.rendered = '1';
+      slot.dataset.renderedScale = `${pdfScale}:${pdfRotation}`;
+
+      const ac = slot.querySelector('canvas.annot-layer');
+      if (ac) syncSlotAnnotCanvas(ac, num, w, h);
+    } catch (err) {
+      if (gen === pdfRenderGen) slot.dataset.rendered = '0';
+    }
+  }
+
+  async function buildContinuousPages(preserveRatio = false) {
+    const stack = document.getElementById('pdfjsPagesStack');
+    const stageEl = document.getElementById('pdfjsStage');
+    if (!stack || !stageEl || !pdfDocInstance) return;
+    const prevRatio = preserveRatio && stageEl.scrollHeight > 0
+      ? stageEl.scrollTop / stageEl.scrollHeight
+      : null;
+
+    pdfRenderGen++;
+    const gen = pdfRenderGen;
+    if (pageObserver) { pageObserver.disconnect(); pageObserver = null; }
+
+    try {
+      const firstPage = await pdfDocInstance.getPage(1);
+      const baseVp = firstPage.getViewport({ scale: 1, rotation: pdfRotation });
+      pdfBaseW = baseVp.width;
+      pdfBaseH = baseVp.height;
+    } catch {}
+
+    const estW = Math.floor(pdfBaseW * pdfScale);
+    const estH = Math.floor(pdfBaseH * pdfScale);
+
+    stack.innerHTML = '';
+    const total = pdfDocInstance.numPages;
+    for (let p = 1; p <= total; p++) {
+      const slot = document.createElement('div');
+      slot.className = 'pdfjs-page-slot';
+      slot.dataset.page = p;
+      slot.style.width = `${estW}px`;
+      slot.style.height = `${estH}px`;
+      slot.innerHTML = `<canvas class="pdfjs-page-canvas"></canvas><canvas class="annot-layer" data-page="${p}"></canvas><span class="pdfjs-page-badge">${p} / ${total}</span>`;
+      stack.appendChild(slot);
+    }
+
+    bindAnnotEvents();
+
+    if ('IntersectionObserver' in window) {
+      pageObserver = new IntersectionObserver((entries) => {
+        entries.forEach(en => {
+          if (en.isIntersecting) renderSlotPage(en.target, gen);
+        });
+      }, { root: stageEl, rootMargin: '900px 0px' });
+      stack.querySelectorAll('.pdfjs-page-slot').forEach(slot => pageObserver.observe(slot));
+    } else {
+      for (let p = 1; p <= Math.min(8, total); p++) {
+        const sl = stack.querySelector(`.pdfjs-page-slot[data-page="${p}"]`);
+        if (sl) renderSlotPage(sl, gen);
+      }
+    }
+
+    if (prevRatio !== null) {
+      requestAnimationFrame(() => {
+        stageEl.scrollTop = Math.max(0, prevRatio * stageEl.scrollHeight);
+      });
+    } else {
+      scrollToPage(pdfPageNum, false);
+    }
+    syncPageHeader(pdfPageNum);
+  }
+
+  function applyZoomChange(nextScale, preserveRatio = true) {
+    pdfScale = Math.max(0.5, Math.min(3.0, +nextScale.toFixed(2)));
+    const lbl = document.getElementById('pdfZoomLbl');
+    if (lbl) lbl.textContent = `${Math.round(pdfScale * 100)}%`;
+    clearTimeout(zoomWheelTimer);
+    zoomWheelTimer = setTimeout(() => {
+      buildContinuousPages(preserveRatio);
+    }, 90);
+  }
+
+  function renderPdfPage(num) {
+    scrollToPage(num, true);
+  }
+
+  /* Annotation Engine (normalized 0..1 vector coords per page so highlights/doodles/shapes scale perfectly on zoom & fullscreen) */
+  function getPageAnnots(bookId, pageNum) {
+    return (allAnnots[bookId] && allAnnots[bookId][pageNum]) ? allAnnots[bookId][pageNum] : [];
+  }
+  function savePageAnnots(bookId, pageNum, list) {
+    if (!allAnnots[bookId]) allAnnots[bookId] = {};
+    allAnnots[bookId][pageNum] = list;
+    saveJSON(STORAGE_ANNOTS, allAnnots);
+  }
+  function syncSlotAnnotCanvas(ac, pageNum, w, h) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    ac.width = Math.floor(w * dpr);
+    ac.height = Math.floor(h * dpr);
+    ac.style.width = `${Math.floor(w)}px`;
+    ac.style.height = `${Math.floor(h)}px`;
+    redrawSlotAnnots(ac, pageNum, w, h, dpr);
+  }
+  function drawShapeObj(ctx, obj, w, h) {
+    ctx.save();
+    ctx.strokeStyle = obj.color;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    if (obj.type === 'highlight') {
+      ctx.globalAlpha = 0.34;
+      ctx.lineWidth = Math.max(12, 18 * pdfScale);
+      ctx.globalCompositeOperation = 'multiply';
+    } else {
+      ctx.globalAlpha = 0.95;
+      ctx.lineWidth = Math.max(2, 2.6 * pdfScale);
+    }
+    if ((obj.type === 'pen' || obj.type === 'highlight') && obj.pts && obj.pts.length) {
+      ctx.beginPath();
+      ctx.moveTo(obj.pts[0][0] * w, obj.pts[0][1] * h);
+      for (let i = 1; i < obj.pts.length; i++) ctx.lineTo(obj.pts[i][0] * w, obj.pts[i][1] * h);
+      if (obj.pts.length === 1) ctx.lineTo(obj.pts[0][0] * w + 0.5, obj.pts[0][1] * h + 0.5);
+      ctx.stroke();
+    } else if (obj.type === 'line') {
+      ctx.beginPath();
+      ctx.moveTo(obj.x1 * w, obj.y1 * h);
+      ctx.lineTo(obj.x2 * w, obj.y2 * h);
+      ctx.stroke();
+    } else if (obj.type === 'rect') {
+      ctx.strokeRect(obj.x1 * w, obj.y1 * h, (obj.x2 - obj.x1) * w, (obj.y2 - obj.y1) * h);
+    } else if (obj.type === 'circle') {
+      const cx = ((obj.x1 + obj.x2) / 2) * w;
+      const cy = ((obj.y1 + obj.y2) / 2) * h;
+      const rx = Math.abs((obj.x2 - obj.x1) / 2) * w;
+      const ry = Math.abs((obj.y2 - obj.y1) / 2) * h;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function redrawSlotAnnots(ac, pageNum, w, h, dpr) {
+    if (!ac || !activeModalBook) return;
+    const ctx = ac.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    getPageAnnots(activeModalBook.id, pageNum).forEach(obj => drawShapeObj(ctx, obj, w, h));
+    if (activeStroke && activeStroke.page === pageNum) drawShapeObj(ctx, activeStroke, w, h);
+  }
+  function bindAnnotEvents() {
+    const stack = document.getElementById('pdfjsPagesStack');
+    const stageEl = document.getElementById('pdfjsStage');
+    if (!stack || !stageEl) return;
+
+    const updateCursors = () => {
+      stack.querySelectorAll('canvas.annot-layer').forEach(ac => {
+        ac.classList.toggle('drawing', annotTool !== 'select');
+      });
+    };
+    updateCursors();
+
+    if (!stack.dataset.toolsBound) {
+      stack.dataset.toolsBound = '1';
+      document.querySelectorAll('.atool-btn[data-atool]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          annotTool = btn.dataset.atool;
+          document.querySelectorAll('.atool-btn[data-atool]').forEach(b => b.classList.toggle('active', b === btn));
+          updateCursors();
+          syncZenChip();
+        });
+      });
+      document.querySelectorAll('.acolor').forEach(sw => {
+        sw.addEventListener('click', () => {
+          annotColor = sw.dataset.color;
+          document.querySelectorAll('.acolor').forEach(x => x.classList.toggle('active', x === sw));
+          syncZenChip();
+        });
+      });
+      const undoBtn = document.getElementById('annotUndoBtn');
+      if (undoBtn) undoBtn.addEventListener('click', () => {
+        if (!activeModalBook) return;
+        const list = [...getPageAnnots(activeModalBook.id, pdfPageNum)];
+        if (!list.length) return;
+        list.pop();
+        savePageAnnots(activeModalBook.id, pdfPageNum, list);
+        const ac = stack.querySelector(`canvas.annot-layer[data-page="${pdfPageNum}"]`);
+        if (ac) redrawSlotAnnots(ac, pdfPageNum, parseFloat(ac.style.width) || ac.width, parseFloat(ac.style.height) || ac.height, Math.min(window.devicePixelRatio || 1, 2));
+      });
+      const clrBtn = document.getElementById('annotClearBtn');
+      if (clrBtn) clrBtn.addEventListener('click', () => {
+        if (!activeModalBook) return;
+        savePageAnnots(activeModalBook.id, pdfPageNum, []);
+        const ac = stack.querySelector(`canvas.annot-layer[data-page="${pdfPageNum}"]`);
+        if (ac) redrawSlotAnnots(ac, pdfPageNum, parseFloat(ac.style.width) || ac.width, parseFloat(ac.style.height) || ac.height, Math.min(window.devicePixelRatio || 1, 2));
+        showToast('Page annotations cleared.');
+      });
+    }
+
+    let isPanningPdf = false, panSX = 0, panSY = 0, panSL = 0, panST = 0;
+
+    stack.querySelectorAll('canvas.annot-layer').forEach(ac => {
+      if (ac.dataset.bound === '1') return;
+      ac.dataset.bound = '1';
+      const pNum = Number(ac.dataset.page);
+
+      function getNormPt(e) {
+        const r = ac.getBoundingClientRect();
+        return [Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)), r.width, r.height];
+      }
+      ac.addEventListener('pointerdown', (e) => {
+        if (!activeModalBook) return;
+        if (annotTool === 'select') {
+          isPanningPdf = true;
+          panSX = e.clientX;
+          panSY = e.clientY;
+          panSL = stageEl.scrollLeft;
+          panST = stageEl.scrollTop;
+          ac.classList.add('panning');
+          try { ac.setPointerCapture(e.pointerId); } catch {}
+          return;
+        }
+        e.preventDefault();
+        e.stopPropagation();
+        isDrawingAnnot = true;
+        try { ac.setPointerCapture(e.pointerId); } catch {}
+        const [nx, ny] = getNormPt(e);
+        if (annotTool === 'pen' || annotTool === 'highlight') {
+          activeStroke = { page: pNum, type: annotTool, color: annotColor, pts: [[nx, ny]] };
+        } else {
+          activeStroke = { page: pNum, type: annotTool, color: annotColor, x1: nx, y1: ny, x2: nx, y2: ny };
+        }
+      });
+      ac.addEventListener('pointermove', (e) => {
+        if (isPanningPdf) {
+          stageEl.scrollLeft = panSL - (e.clientX - panSX);
+          stageEl.scrollTop = panST - (e.clientY - panSY);
+          return;
+        }
+        if (!isDrawingAnnot || !activeStroke || activeStroke.page !== pNum) return;
+        e.preventDefault();
+        const [nx, ny, w, h] = getNormPt(e);
+        if (activeStroke.type === 'pen' || activeStroke.type === 'highlight') activeStroke.pts.push([nx, ny]);
+        else { activeStroke.x2 = nx; activeStroke.y2 = ny; }
+        redrawSlotAnnots(ac, pNum, w, h, Math.min(window.devicePixelRatio || 1, 2));
+      });
+      const finishPointer = () => {
+        if (isPanningPdf) { isPanningPdf = false; ac.classList.remove('panning'); return; }
+        if (!isDrawingAnnot || !activeStroke || activeStroke.page !== pNum || !activeModalBook) return;
+        isDrawingAnnot = false;
+        const { page: _drop, ...cleanObj } = activeStroke;
+        const list = [...getPageAnnots(activeModalBook.id, pNum), cleanObj];
+        activeStroke = null;
+        savePageAnnots(activeModalBook.id, pNum, list);
+      };
+      ac.addEventListener('pointerup', finishPointer);
+      ac.addEventListener('pointercancel', finishPointer);
+    });
+  }
+
+  /* Bookmarks & Lazy Side Thumbnail Rail */
+  function getBookBookmarks(bookId) {
+    return Array.isArray(allBookmarks[bookId]) ? allBookmarks[bookId] : [];
+  }
+  function isPageBookmarked(bookId, num) {
+    return getBookBookmarks(bookId).includes(num);
+  }
+  function toggleBookmark(bookId, num) {
+    const list = new Set(getBookBookmarks(bookId));
+    if (list.has(num)) { list.delete(num); showToast(`Removed bookmark (p. ${num})`); }
+    else { list.add(num); showToast(`Bookmarked page ${num}`); }
+    allBookmarks[bookId] = [...list].sort((a, b) => a - b);
+    saveJSON(STORAGE_BOOKMARKS, allBookmarks);
+    syncBookmarkBtn(num);
+    const th = document.querySelector(`.thumb-item[data-page="${num}"]`);
+    if (th) th.classList.toggle('bookmarked', list.has(num));
+  }
+  function syncBookmarkBtn(num) {
+    const btn = document.getElementById('pdfBmBtn');
+    if (!btn || !activeModalBook) return;
+    const on = isPageBookmarked(activeModalBook.id, num);
+    btn.classList.toggle('bm-on', on);
+    btn.textContent = on ? '★ Saved' : '☆ Bookmark';
+  }
+  function syncActiveThumb(num) {
+    const rail = document.getElementById('pdfjsThumbs');
+    if (!rail) return;
+    rail.querySelectorAll('.thumb-item').forEach(el => {
+      const act = Number(el.dataset.page) === num;
+      el.classList.toggle('active', act);
+      if (act && !rail.classList.contains('hidden')) {
+        el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
+    });
+  }
+  async function renderSingleThumb(el, num) {
+    if (!pdfDocInstance || el.dataset.rendered === '1') return;
+    el.dataset.rendered = '1';
+    try {
+      const page = await pdfDocInstance.getPage(num);
+      const canvas = el.querySelector('canvas');
+      if (!canvas) return;
+      const baseVp = page.getViewport({ scale: 1 });
+      const scale = 124 / baseVp.width;
+      const vp = page.getViewport({ scale });
+      canvas.width = Math.floor(vp.width);
+      canvas.height = Math.floor(vp.height);
+      const ctx = canvas.getContext('2d');
+      await page.render({ canvasContext: ctx, viewport: vp }).promise;
+    } catch { el.dataset.rendered = '0'; }
+  }
+  function buildThumbsRail(bookId, totalPages) {
+    const rail = document.getElementById('pdfjsThumbs');
+    if (!rail) return;
+    if (thumbObserver) { thumbObserver.disconnect(); thumbObserver = null; }
+    rail.innerHTML = '';
+    const bmSet = new Set(getBookBookmarks(bookId));
+    for (let p = 1; p <= totalPages; p++) {
+      const item = document.createElement('div');
+      item.className = 'thumb-item' + (p === pdfPageNum ? ' active' : '') + (bmSet.has(p) ? ' bookmarked' : '');
+      item.dataset.page = p;
+      item.innerHTML = `<span class="thumb-bm" title="Bookmarked"></span><canvas></canvas><span class="thumb-num">${p}</span>`;
+      item.addEventListener('click', () => queueRenderPage(p));
+      rail.appendChild(item);
+    }
+    if ('IntersectionObserver' in window) {
+      thumbObserver = new IntersectionObserver((entries) => {
+        entries.forEach(en => {
+          if (en.isIntersecting) {
+            renderSingleThumb(en.target, Number(en.target.dataset.page));
+          }
+        });
+      }, { root: rail, rootMargin: '220px 0px' });
+      rail.querySelectorAll('.thumb-item').forEach(el => thumbObserver.observe(el));
+    } else {
+      for (let p = 1; p <= Math.min(24, totalPages); p++) {
+        const el = rail.querySelector(`.thumb-item[data-page="${p}"]`);
+        if (el) renderSingleThumb(el, p);
+      }
+    }
+  }
+  async function fitPdfWidth() {
+    if (!pdfDocInstance) return;
+    const stageEl = document.getElementById('pdfjsStage');
+    if (!stageEl) return;
+    const page = await pdfDocInstance.getPage(pdfPageNum);
+    const vp = page.getViewport({ scale: 1, rotation: pdfRotation });
+    const avail = Math.max(240, stageEl.clientWidth - 44);
+    applyZoomChange(avail / vp.width, true);
+  }
+
+  function queueRenderPage(num) {
+    if (!pdfDocInstance) return;
+    scrollToPage(num, true);
+  }
+
+  function buildSourceEditorHTML(book, savedUrl, localMeta) {
+    return `
+      <div class="source-drawer">
+        <div class="link-row">
+          <input class="link-input" id="pdfUrlInput" type="url" placeholder="Paste Google Drive share link once (auto-opens next time)..." value="${esc(savedUrl)}">
+          <button class="btn-primary" id="savePdfUrl" type="button" style="height:38px;padding:0 16px;font-size:12.5px;">Save link</button>
+          <label class="btn-outline" style="height:38px;padding:0 14px;font-size:12.5px;cursor:pointer;">
+            ${localMeta ? 'Replace local PDF' : 'Save local PDF'}
+            <input type="file" id="localPdfPicker" accept="application/pdf" style="display:none">
+          </label>
+          ${(savedUrl || localMeta) ? `<button class="btn-outline" id="clearSourceBtn" type="button" style="height:38px;padding:0 12px;font-size:12px;">Clear</button>` : ''}
+        </div>
+        ${localMeta ? `<p style="font-size:11.5px;color:#166534;margin-top:8px;">Offline copy stored: <strong>${esc(localMeta.name)}</strong> (${(localMeta.size / (1024 * 1024)).toFixed(1)} MB) — opens automatically every time.</p>` : ''}
+      </div>
+    `;
+  }
+
+  function bindSourceEditorEvents(book) {
+    const saveBtn = document.getElementById('savePdfUrl');
+    if (saveBtn) {
+      saveBtn.addEventListener('click', () => {
+        const val = document.getElementById('pdfUrlInput').value.trim();
+        if (val && !/^https?:\/\//i.test(val)) { showToast('Enter a valid https:// link.'); return; }
+        if (val) pdfLinks[book.id] = val; else delete pdfLinks[book.id];
+        saveJSON(STORAGE_LINKS, pdfLinks);
+        showSourceEditor = false;
+        refreshReadyDots();
+        showToast(val ? 'Drive link saved — auto-opens next time.' : 'Link removed.');
+        renderModalBody();
+      });
+    }
+    const picker = document.getElementById('localPdfPicker');
+    if (picker) {
+      picker.addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+          showToast('Saving PDF for offline reading...');
+          const buf = await file.arrayBuffer();
+          await idbSavePdf(book.id, file.name, buf);
+          idbSavedIds.add(book.id);
+          showSourceEditor = false;
+          refreshReadyDots();
+          showToast(`${file.name} saved offline!`);
+          renderModalBody();
+        } catch (err) {
+          showToast('Could not save PDF (browser storage limit). Try a Drive link.');
+        }
+      });
+    }
+    const clearBtn = document.getElementById('clearSourceBtn');
+    if (clearBtn) {
+      clearBtn.addEventListener('click', async () => {
+        delete pdfLinks[book.id];
+        saveJSON(STORAGE_LINKS, pdfLinks);
+        try { await idbDeletePdf(book.id); } catch {}
+        idbSavedIds.delete(book.id);
+        refreshReadyDots();
+        showSourceEditor = true;
+        showToast('Saved PDF source cleared.');
+        renderModalBody();
+      });
+    }
+  }
+
+  async function renderModalBody() {
+    const b = activeModalBook;
+    if (!b) return;
+    const syl = SYLLABI[b.cat];
+
+    if (activeModalTab === 'syllabus') {
+      mToggleSrc.style.display = 'none';
+      mNewTab.style.display = 'none';
+      if (!syl) {
+        mBody.innerHTML = `<div class="pdf-placeholder"><h4>${esc(b.cat)}</h4><p>${esc(b.note || 'Custom course entry — syllabus details not preloaded.')}</p></div>`;
+        return;
+      }
+      mBody.innerHTML = `
+        <p style="font-size:13px;color:var(--mute);margin-bottom:12px;">
+          <strong style="color:var(--ink)">${esc(b.cat)}: ${esc(syl.name)}</strong> · ${syl.credits} credits (${syl.ltp}) · ${esc(syl.instructors)}
+        </p>
+        <ul class="syl-list">${syl.topics.map(([head, body]) => `<li><strong>${esc(head)}</strong><br>${esc(body)}</li>`).join('')}</ul>`;
+      return;
+    }
+
+    mToggleSrc.style.display = 'inline-flex';
+    const savedUrl = pdfLinks[b.id] || '';
+    let localRec = null;
+    if (idbSavedIds.has(b.id)) {
+      try { localRec = await idbGetPdf(b.id); } catch { localRec = null; }
+    }
+
+    const hasAny = Boolean(localRec || savedUrl);
+    mToggleSrc.textContent = showSourceEditor ? 'Hide source' : (hasAny ? 'Change source' : 'Add PDF source');
+
+    if (savedUrl && !localRec) {
+      mNewTab.style.display = 'inline-flex';
+      mNewTab.href = savedUrl;
+    } else {
+      mNewTab.style.display = 'none';
+    }
+
+    const editorHtml = (showSourceEditor || !hasAny) ? buildSourceEditorHTML(b, savedUrl, localRec) : '';
+
+    if (localRec && localRec.data) {
+      // Built-in PDF.js canvas reader — works reliably everywhere with zero iframe/blob blocking!
+      if (window.pdfjsLib) {
+        mBody.innerHTML = `
+          ${editorHtml}
+          <div class="pdfjs-toolbar">
+            <div class="pdfjs-group">
+              <button class="pdfjs-btn ${showThumbs ? 'active' : ''}" id="pdfThumbsToggle" type="button" title="Toggle page thumbnails (T)">Thumbs</button>
+              <button class="pdfjs-btn" id="pdfPrevBtn" type="button" title="Previous page (← or ↑)">← Prev</button>
+              <input class="pdfjs-page-in" id="pdfPageIn" type="number" min="1" value="${lastPages[b.id] || 1}" aria-label="Current page">
+              <span id="pdfPageTotal" style="color:var(--mute);font-size:12px;">/ …</span>
+              <button class="pdfjs-btn" id="pdfNextBtn" type="button" title="Next page (→ or ↓)">Next →</button>
+            </div>
+            <div class="pdfjs-group">
+              <button class="pdfjs-btn" id="pdfZoomOut" type="button" title="Zoom out (-)">−</button>
+              <span id="pdfZoomLbl" style="min-width:40px;text-align:center;font-weight:500;">${Math.round(pdfScale * 100)}%</span>
+              <button class="pdfjs-btn" id="pdfZoomIn" type="button" title="Zoom in (+)">+</button>
+              <button class="pdfjs-btn" id="pdfFitBtn" type="button" title="Fit page width">Fit W</button>
+              <button class="pdfjs-btn" id="pdfRotBtn" type="button" title="Rotate 90°">↻</button>
+              <button class="pdfjs-btn" id="pdfModeBtn" type="button" title="Switch reading theme">${pdfReadMode === 'paper' ? 'Paper' : pdfReadMode === 'sepia' ? 'Sepia' : 'Night'}</button>
+              <button class="pdfjs-btn" id="pdfBmBtn" type="button" title="Bookmark page (B)">☆ Bookmark</button>
+              <button class="pdfjs-btn" id="pdfHideUiBtn" type="button" title="Hide toolbars for full-page reading (H)">Hide UI</button>
+            </div>
+          </div>
+          <div class="annot-bar">
+            <div class="annot-tools">
+              <button class="atool-btn ${annotTool === 'select' ? 'active' : ''}" data-atool="select" type="button">Scroll</button>
+              <button class="atool-btn ${annotTool === 'highlight' ? 'active' : ''}" data-atool="highlight" type="button">Highlighter</button>
+              <button class="atool-btn ${annotTool === 'pen' ? 'active' : ''}" data-atool="pen" type="button">Doodle</button>
+              <button class="atool-btn ${annotTool === 'line' ? 'active' : ''}" data-atool="line" type="button">Line</button>
+              <button class="atool-btn ${annotTool === 'rect' ? 'active' : ''}" data-atool="rect" type="button">Box</button>
+              <button class="atool-btn ${annotTool === 'circle' ? 'active' : ''}" data-atool="circle" type="button">Circle</button>
+            </div>
+            <div class="annot-colors">
+              ${ANNOT_COLORS.map(c => `<button class="acolor ${c === annotColor ? 'active' : ''}" data-color="${c}" type="button" style="background:${c}" title="Color ${c}"></button>`).join('')}
+            </div>
+            <div class="annot-actions">
+              <button class="atool-btn" id="annotUndoBtn" type="button">Undo</button>
+              <button class="atool-btn" id="annotClearBtn" type="button">Clear page</button>
+            </div>
+          </div>
+          <div class="pdfjs-workspace">
+            <aside class="pdfjs-thumbs ${showThumbs ? '' : 'hidden'}" id="pdfjsThumbs" aria-label="Page thumbnails"></aside>
+            <div class="pdfjs-stage mode-${pdfReadMode}" id="pdfjsStage">
+              <div class="pdfjs-pages-stack" id="pdfjsPagesStack"></div>
+            </div>
+          </div>
+          <div class="pdfjs-hintbar">
+            <span>Keys: <strong>← ↑</strong> prev page · <strong>→ ↓</strong> next page · <strong>T</strong> thumbnails · <strong>F</strong> fullscreen · <strong>H</strong> hide bars · <strong>B</strong> bookmark · <strong>Ctrl+Scroll / + −</strong> zoom · <strong>Drag</strong> to pan</span>
+            <span id="pdfSavedNote">Progress & annotations auto-saved</span>
+          </div>
+        `;
+        bindSourceEditorEvents(b);
+
+        try {
+          const copy = localRec.data.slice(0);
+          pdfDocInstance = await pdfjsLib.getDocument({ data: copy }).promise;
+          pdfPageNum = Math.max(1, Math.min(pdfDocInstance.numPages, lastPages[b.id] || 1));
+          buildThumbsRail(b.id, pdfDocInstance.numPages);
+          await buildContinuousPages(false);
+
+          document.getElementById('pdfThumbsToggle').addEventListener('click', (e) => {
+            showThumbs = !showThumbs;
+            e.currentTarget.classList.toggle('active', showThumbs);
+            const rail = document.getElementById('pdfjsThumbs');
+            if (rail) rail.classList.toggle('hidden', !showThumbs);
+            if (showThumbs) syncActiveThumb(pdfPageNum);
+          });
+          document.getElementById('pdfFitBtn').addEventListener('click', fitPdfWidth);
+          document.getElementById('pdfRotBtn').addEventListener('click', () => {
+            pdfRotation = (pdfRotation + 90) % 360;
+            buildContinuousPages(true);
+          });
+          document.getElementById('pdfModeBtn').addEventListener('click', (e) => {
+            const order = ['paper', 'sepia', 'night'];
+            pdfReadMode = order[(order.indexOf(pdfReadMode) + 1) % order.length];
+            const st = document.getElementById('pdfjsStage');
+            if (st) st.className = `pdfjs-stage mode-${pdfReadMode}`;
+            e.currentTarget.textContent = pdfReadMode === 'paper' ? 'Paper' : pdfReadMode === 'sepia' ? 'Sepia' : 'Night';
+          });
+          document.getElementById('pdfBmBtn').addEventListener('click', () => toggleBookmark(b.id, pdfPageNum));
+          document.getElementById('pdfHideUiBtn').addEventListener('click', () => setZenBars(!isZenBars));
+          syncZenChip();
+
+          /* Natural continuous scrolling + cursor/trackpad pinch zoom + live page sync */
+          const pdfStageEl = document.getElementById('pdfjsStage');
+          if (pdfStageEl) {
+            let scrollSyncRaf = null;
+            pdfStageEl.addEventListener('scroll', () => {
+              if (scrollSyncRaf || !pdfDocInstance) return;
+              scrollSyncRaf = requestAnimationFrame(() => {
+                scrollSyncRaf = null;
+                const slots = pdfStageEl.querySelectorAll('.pdfjs-page-slot');
+                const midY = pdfStageEl.scrollTop + pdfStageEl.clientHeight * 0.42;
+                let closestPage = pdfPageNum;
+                let minDist = Infinity;
+                slots.forEach(sl => {
+                  const center = sl.offsetTop + sl.offsetHeight * 0.5;
+                  const dist = Math.abs(center - midY);
+                  if (dist < minDist) { minDist = dist; closestPage = Number(sl.dataset.page); }
+                });
+                if (closestPage !== pdfPageNum) syncPageHeader(closestPage);
+              });
+            }, { passive: true });
+
+            pdfStageEl.addEventListener('wheel', (e) => {
+              if (!pdfDocInstance) return;
+              if (e.ctrlKey || e.metaKey) {
+                e.preventDefault();
+                const step = e.deltaY < 0 ? 0.14 : -0.14;
+                applyZoomChange(pdfScale + step, true);
+              }
+            }, { passive: false });
+          }
+
+          document.getElementById('pdfPrevBtn').addEventListener('click', () => queueRenderPage(pdfPageNum - 1));
+          document.getElementById('pdfNextBtn').addEventListener('click', () => queueRenderPage(pdfPageNum + 1));
+          document.getElementById('pdfPageIn').addEventListener('change', (e) => queueRenderPage(parseInt(e.target.value, 10) || 1));
+          document.getElementById('pdfZoomOut').addEventListener('click', () => applyZoomChange(pdfScale - 0.2, true));
+          document.getElementById('pdfZoomIn').addEventListener('click', () => applyZoomChange(pdfScale + 0.2, true));
+        } catch (err) {
+          document.getElementById('pdfjsStage').innerHTML = `<div style="padding:30px;text-align:center;color:#545049;">Could not render this PDF inline. Try saving a Google Drive link via <strong>Change source</strong>.</div>`;
+        }
+      } else {
+        mBody.innerHTML = `${editorHtml}<div class="pdf-placeholder"><h4>PDF viewer script unavailable</h4><p>Reconnect to the internet to load the built-in PDF.js canvas reader, or link a Google Drive URL.</p></div>`;
+        bindSourceEditorEvents(b);
+      }
+      return;
+    }
+
+    if (savedUrl) {
+      const embedUrl = toEmbedUrl(savedUrl);
+      mBody.innerHTML = `${editorHtml}<iframe class="pdf-frame" src="${esc(embedUrl)}" title="${esc(b.title)} PDF viewer" allow="autoplay"></iframe>`;
+      bindSourceEditorEvents(b);
+      return;
+    }
+
+    mBody.innerHTML = `
+      ${editorHtml}
+      <div class="pdf-placeholder">
+        <h4>Save once, auto-open every time</h4>
+        <p>Paste a <strong>Google Drive share link</strong> above or pick a <strong>local PDF</strong> from your laptop. Once saved, clicking <strong>Read book</strong> skips this screen and opens the textbook straight away — remembering your exact last page for offline PDFs.</p>
+        ${syl ? `<button class="btn-primary" id="showSylShortcut" type="button" style="height:38px;padding:0 16px;font-size:13px;">View ${esc(b.cat)} syllabus</button>` : ''}
+      </div>
+    `;
+    bindSourceEditorEvents(b);
+    const ss = document.getElementById('showSylShortcut');
+    if (ss) ss.addEventListener('click', () => {
+      activeModalTab = 'syllabus';
+      document.querySelectorAll('.mtab').forEach(t => t.classList.toggle('active', t.dataset.tab === 'syllabus'));
+      renderModalBody();
+    });
+  }
+
+  document.querySelectorAll('.mtab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeModalTab = btn.dataset.tab;
+      document.querySelectorAll('.mtab').forEach(t => t.classList.toggle('active', t === btn));
+      renderModalBody();
+    });
+  });
+  mClose.addEventListener('click', closeModal);
+  modalBack.addEventListener('click', (e) => { if (e.target === modalBack) closeModal(); });
+
+  /* Add Custom Book Modal */
+  let selectedPalette = PALETTES[0];
+  function initAddModal() {
+    abSem.innerHTML = '';
+    for (let s = 1; s <= 10; s++) {
+      const opt = document.createElement('option');
+      opt.value = s;
+      opt.textContent = `Semester ${s}`;
+      abSem.appendChild(opt);
+    }
+    const swatchRow = document.getElementById('swatchRow');
+    swatchRow.innerHTML = '';
+    PALETTES.forEach((pal, i) => {
+      const sw = document.createElement('button');
+      sw.type = 'button';
+      sw.className = 'swatch' + (i === 0 ? ' active' : '');
+      sw.style.background = pal.cover;
+      sw.addEventListener('click', () => {
+        selectedPalette = pal;
+        swatchRow.querySelectorAll('.swatch').forEach(x => x.classList.remove('active'));
+        sw.classList.add('active');
+      });
+      swatchRow.appendChild(sw);
+    });
+  }
+  function openAddModal() {
+    abSem.value = String(activeSem);
+    addModalBack.classList.add('open');
+  }
+  document.getElementById('openAddBtn').addEventListener('click', openAddModal);
+  document.getElementById('emptyAddBtn').addEventListener('click', openAddModal);
+  document.getElementById('addClose').addEventListener('click', () => addModalBack.classList.remove('open'));
+  addModalBack.addEventListener('click', (e) => { if (e.target === addModalBack) addModalBack.classList.remove('open'); });
+
+  let pendingCoverBlob = null;
+  const abCoverFile = document.getElementById('abCoverFile');
+  const abCoverPreview = document.getElementById('abCoverPreview');
+  const abCoverMeta = document.getElementById('abCoverMeta');
+  abCoverFile.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    pendingCoverBlob = file;
+    const url = URL.createObjectURL(file);
+    abCoverPreview.innerHTML = `<img src="${url}" alt="Cover preview">`;
+    abCoverMeta.textContent = `${file.name} (${(file.size / (1024 * 1024)).toFixed(1)} MB)`;
+  });
+
+  addBookForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const sem = Number(abSem.value) || activeSem;
+    const cat = document.getElementById('abCat').value.trim().toUpperCase();
+    const title = document.getElementById('abTitle').value.trim();
+    const author = document.getElementById('abAuthor').value.trim();
+    const edition = document.getElementById('abEdition').value.trim() || `Sem ${sem}`;
+    const drive = document.getElementById('abDrive').value.trim();
+    if (!title || !author || !cat) return;
+
+    const id = 'custom-' + Date.now().toString(36);
+    let hasCustomCover = false;
+    if (pendingCoverBlob) {
+      try {
+        await idbSaveCover(id, pendingCoverBlob);
+        hasCustomCover = true;
+      } catch {
+        showToast('Cover image too large — book added with jacket color.');
+      }
+    }
+    const newBook = {
+      id, sem, cat, title, author, edition, hasCustomCover,
+      pages: null, year: null,
+      cover: selectedPalette.cover, spine: selectedPalette.spine,
+      endpaper: selectedPalette.endpaper, endtext: selectedPalette.endtext, ctext: selectedPalette.ctext,
+      tilt: Math.round((Math.random() - 0.5) * 26),
+      note: `Added to Semester ${sem}. Open the reader to view or update your linked PDF.`
+    };
+    customBooks.push(newBook);
+    saveJSON(STORAGE_CUSTOM, customBooks);
+    if (drive && /^https?:\/\//i.test(drive)) {
+      pdfLinks[id] = drive;
+      saveJSON(STORAGE_LINKS, pdfLinks);
+    }
+    pendingCoverBlob = null;
+    abCoverPreview.textContent = 'Cover';
+    abCoverMeta.textContent = 'PNG, JPG or WebP — saved in full quality offline';
+    addBookForm.reset();
+    addModalBack.classList.remove('open');
+    activeSem = sem;
+    saveJSON(STORAGE_SEM, activeSem);
+    buildSemTabs();
+    mountSemesterStage();
+    renderChips();
+    showToast(`Added "${title}" to Sem ${sem}.`);
+  });
+
+  /* Global pointer & wheel */
+  window.addEventListener('pointermove', (e) => {
+    pxAbs = e.clientX;
+    pyAbs = e.clientY;
+    mx = e.clientX / W;
+    my = e.clientY / H;
+    if (hoverIdx !== -1 && focusedIdx === -1 && dragIdx === -1) {
+      tooltip.style.left = `${e.clientX}px`;
+      tooltip.style.top = `${e.clientY}px`;
+    }
+    if (dragIdx !== -1 && items[dragIdx]) {
+      const dx = e.clientX - lastPX;
+      const dy = e.clientY - lastPY;
+      movedDist += Math.hypot(dx, dy);
+      pvX = dx;
+      pvY = dy;
+      lastPX = e.clientX;
+      lastPY = e.clientY;
+      const it = items[dragIdx];
+      it.p.x = e.clientX;
+      it.p.y = e.clientY;
+      it.p.z = 110;
+      it.p.s = 1.1;
+      it.p.rz = it.baseTilt + Math.max(-28, Math.min(28, dx * 2.2));
+      it.p.ry = Math.max(-34, Math.min(34, dx * 3));
+      it.p.rx = Math.max(-34, Math.min(34, -dy * 3));
+    } else if (spinDragging && focusedIdx === -1 && mode === 'orbit') {
+      const dx = e.clientX - lastPX;
+      lastPX = e.clientX;
+      phaseV += dx * 0.00055;
+    }
+  });
+
+  window.addEventListener('pointerup', () => {
+    if (dragIdx !== -1 && items[dragIdx]) {
+      const idx = dragIdx;
+      const it = items[idx];
+      it.el.classList.remove('dragging');
+      dragIdx = -1;
+      if (movedDist < 6) openFocus(idx);
+      else {
+        it.v.x = pvX * 60;
+        it.v.y = pvY * 60;
+        it.v.rz = pvX * 5;
+        showToast(THROW_TOASTS[Math.floor(Math.random() * THROW_TOASTS.length)]);
+      }
+    }
+    if (spinDragging) { spinDragging = false; stage.classList.remove('grabbing'); }
+  });
+
+  stage.addEventListener('pointerdown', (e) => {
+    if (focusedIdx !== -1) { closeFocus(); return; }
+    if (mode === 'orbit') { spinDragging = true; lastPX = e.clientX; stage.classList.add('grabbing'); }
+  });
+
+  window.addEventListener('wheel', (e) => {
+    if (modalBack.classList.contains('open') || addModalBack.classList.contains('open') || focusedIdx !== -1) return;
+    phaseV += (e.deltaY + e.deltaX) * 0.00009;
+  }, { passive: true });
+
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.search-wrap')) searchDrop.classList.remove('open');
+    if (!e.target.closest('.shelf-wrap')) shelfDrop.classList.remove('open');
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === '/' && document.activeElement !== searchInput && !modalBack.classList.contains('open') && !addModalBack.classList.contains('open')) {
+      e.preventDefault();
+      searchInput.focus();
+    } else if (e.key === 'Escape') {
+      if (addModalBack.classList.contains('open')) addModalBack.classList.remove('open');
+      else if (modalBack.classList.contains('open')) closeModal();
+      else if (focusedIdx !== -1) closeFocus();
+      else { searchDrop.classList.remove('open'); shelfDrop.classList.remove('open'); }
+    } else if (modalBack.classList.contains('open') && activeModalTab === 'pdf' && pdfDocInstance) {
+      const tag = (document.activeElement && document.activeElement.tagName) || '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'PageDown') {
+        e.preventDefault();
+        queueRenderPage(pdfPageNum + 1);
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'PageUp') {
+        e.preventDefault();
+        queueRenderPage(pdfPageNum - 1);
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        queueRenderPage(1);
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        queueRenderPage(pdfDocInstance.numPages);
+      } else if (e.key === '+' || e.key === '=') {
+        e.preventDefault();
+        applyZoomChange(pdfScale + 0.2, true);
+      } else if (e.key === '-') {
+        e.preventDefault();
+        applyZoomChange(pdfScale - 0.2, true);
+      } else if (e.key === 't' || e.key === 'T') {
+        const tb = document.getElementById('pdfThumbsToggle');
+        if (tb) tb.click();
+      } else if (e.key === 'f' || e.key === 'F') {
+        setModalFullscreen(!isModalFs);
+      } else if (e.key === 'h' || e.key === 'H') {
+        e.preventDefault();
+        setZenBars(!isZenBars);
+      } else if (e.key === 'b' || e.key === 'B') {
+        if (activeModalBook) toggleBookmark(activeModalBook.id, pdfPageNum);
+      }
+    } else if (focusedIdx !== -1 && !modalBack.classList.contains('open')) {
+      if (e.key === 'ArrowRight') openFocus((focusedIdx + 1) % items.length);
+      if (e.key === 'ArrowLeft') openFocus((focusedIdx - 1 + items.length) % items.length);
+    }
+  });
+
+  window.addEventListener('resize', () => {
+    W = window.innerWidth;
+    H = window.innerHeight;
+    buildRing();
+    positionSemPill();
+  });
+
+  /* Single requestAnimationFrame spring loop (4 substeps) */
+  let lastT = performance.now();
+  function tick(now) {
+    const rawDt = Math.min(0.033, Math.max(0.001, (now - lastT) / 1000));
+    lastT = now;
+    const elapsed = (now - startTime) / 1000;
+    const { bw, bh } = getDims();
+
+    if (focusedIdx === -1 && mode === 'orbit') {
+      phase += 0.035 * rawDt + phaseV;
+      phaseV *= 0.93;
+    }
+
+    const activeIndices = [];
+    items.forEach((it, idx) => { if (isActive(it.b)) activeIndices.push(idx); });
+    const nAct = Math.max(1, activeIndices.length);
+
+    items.forEach((it, idx) => {
+      if (!it.released && elapsed >= it.releaseAt) { it.released = true; it.v.z += 120; }
+      if (!it.released) {
+        it.t = { x: W / 2, y: H * 0.49, z: -80, rx: 0, ry: 0, rz: it.baseTilt, s: 0.15, o: 0, open: 0 };
+        return;
+      }
+
+      if (focusedIdx !== -1) {
+        if (idx === focusedIdx) {
+          const sc = isMobile ? Math.min(1.36, (H * 0.3) / bh) : Math.min(1.54, (H * 0.56) / bh);
+          const tx = isMobile ? W * 0.5 : Math.max(bw * sc * 0.7 + 44, W * 0.53 - (bw * sc) / 2 - 28);
+          const ty = isMobile ? H * 0.3 : H * 0.49;
+          it.t = {
+            x: tx + (mx - 0.5) * -12,
+            y: ty + (my - 0.5) * -10,
+            z: 120,
+            rx: (my - 0.5) * -6,
+            ry: -12 + (mx - 0.5) * 10,
+            rz: 0,
+            s: sc,
+            o: 1,
+            open: it.manualOpen ? 0.92 : 0.04
+          };
+        } else {
+          const ang = Math.atan2(it.p.y - H / 2, it.p.x - W / 2) || (idx * 0.52);
+          it.t = { x: W / 2 + Math.cos(ang) * W * 0.68, y: H / 2 + Math.sin(ang) * H * 0.68, z: -160, rx: 0, ry: 0, rz: it.baseTilt * 1.4, s: 0.65, o: 0, open: 0 };
+        }
+        return;
+      }
+
+      const actPos = activeIndices.indexOf(idx);
+      if (actPos === -1) {
+        it.t = { x: it.p.x, y: H + bh * 1.35, z: -60, rx: 20, ry: 0, rz: it.baseTilt + 40, s: 0.65, o: 0, open: 0 };
+        return;
+      }
+
+      if (mode === 'grid') {
+        const cols = isMobile ? 3 : Math.min(6, Math.max(1, nAct));
+        const rows = Math.ceil(nAct / cols);
+        const col = actPos % cols;
+        const row = Math.floor(actPos / cols);
+        const sc = isMobile ? Math.min(0.84, (H * 0.15) / bh) : Math.min(0.75, (H * 0.22) / bh);
+        const cellW = Math.min(bw * sc * 1.32, (W * 0.88) / cols);
+        const cellH = bh * sc * 1.26;
+        const startX = W / 2 - ((Math.min(cols, nAct) - 1) * cellW) / 2;
+        const startY = H * (isMobile ? 0.6 : 0.63) - ((rows - 1) * cellH) / 2;
+        const isH = hoverIdx === idx;
+        it.t = {
+          x: startX + col * cellW + (mx - 0.5) * -14,
+          y: startY + row * cellH + (my - 0.5) * -10,
+          z: isH ? 70 : 0,
+          rx: (my - 0.5) * -12,
+          ry: (mx - 0.5) * 16,
+          rz: isH ? 0 : it.baseTilt * 0.28,
+          s: isH ? sc * 1.12 : sc,
+          o: 1,
+          open: isH ? 0.08 : 0
+        };
+      } else {
+        const u = phase / (Math.PI * 2) + actPos / nAct;
+        const pt = sampleRing(u);
+        let x = pt.x, y = pt.y, s = 1;
+        const dxCenter = Math.abs(x - W / 2);
+        if (y < H * 0.5 && dxCenter < W * 0.22) {
+          const factor = Math.pow(1 - dxCenter / (W * 0.22), 1.4);
+          y -= (H * 0.15 + bh * 0.34) * factor;
+          s *= (1 - 0.26 * factor);
+        }
+        const depth = 0.6 + it.seed * 0.8;
+        x += (mx - 0.5) * -38 * depth;
+        y += (my - 0.5) * -26 * depth + Math.sin(elapsed * 0.7 + idx * 1.7) * 5;
+        const rDist = Math.hypot(x - pxAbs, y - pyAbs);
+        const repelR = bw * 1.25;
+        if (rDist < repelR && rDist > 1 && hoverIdx !== idx && dragIdx !== idx) {
+          const push = (1 - rDist / repelR) * bw * 0.35;
+          x += ((x - pxAbs) / rDist) * push;
+          y += ((y - pyAbs) / rDist) * push;
+        }
+        const isH = hoverIdx === idx;
+        it.t = {
+          x, y,
+          z: isH ? 70 : (it.seed - 0.5) * 32,
+          rx: (my - 0.5) * -16,
+          ry: (mx - 0.5) * 22,
+          rz: (isH ? it.baseTilt * 0.45 : it.baseTilt) + Math.sin(elapsed * 0.55 + idx * 2.1) * 1.8,
+          s: isH ? s * 1.07 : s,
+          o: 1,
+          open: isH ? 0.06 : 0
+        };
+      }
+    });
+
+    const subDt = rawDt / 4;
+    const keys = ['x', 'y', 'z', 'rx', 'ry', 'rz', 's', 'o', 'open'];
+    for (let step = 0; step < 4; step++) {
+      items.forEach((it, idx) => {
+        if (dragIdx === idx) return;
+        keys.forEach(k => {
+          const f = (it.t[k] - it.p[k]) * K[k] - it.v[k] * DAMP[k];
+          it.v[k] += f * subDt;
+          it.p[k] += it.v[k] * subDt;
+        });
+      });
+    }
+
+    items.forEach((it, idx) => {
+      const p = it.p;
+      const gx = Math.max(-55, Math.min(55, (p.ry * 1.6) + (mx - 0.5) * 30));
+      it.el.style.transform = `translate3d(${p.x - bw / 2}px, ${p.y - bh / 2}px, ${p.z}px) rotateZ(${p.rz}deg) rotateX(${p.rx}deg) rotateY(${p.ry}deg) scale(${p.s})`;
+      it.el.style.opacity = Math.max(0, Math.min(1, p.o)).toFixed(3);
+      it.el.style.pointerEvents = (p.o > 0.15 && (focusedIdx === -1 || focusedIdx === idx)) ? 'auto' : 'none';
+      it.el.style.setProperty('--open', Math.max(0, Math.min(1, p.open)).toFixed(3));
+      it.el.style.setProperty('--gx', `${gx.toFixed(1)}%`);
+      it.el.style.zIndex = dragIdx === idx ? 900 : focusedIdx === idx ? 800 : hoverIdx === idx ? 700 : Math.round(100 + p.z + idx);
+
+      const lift = Math.max(0, p.z);
+      const shO = Math.max(0, Math.min(0.45, p.o * (0.36 - lift * 0.0012)));
+      it.shadow.style.transform = `translate3d(${p.x - bw / 2 + 12 + lift * 0.22}px, ${p.y - bh / 2 + 20 + lift * 0.28}px, 0) rotateZ(${p.rz}deg) scale(${p.s * (0.94 + lift * 0.001)})`;
+      it.shadow.style.opacity = shO.toFixed(3);
+    });
+
+    requestAnimationFrame(tick);
+  }
+
+  /* Init */
+  (async () => {
+    idbSavedIds = await idbListIds();
+    initAddModal();
+    buildRing();
+    buildSemTabs();
+    mountSemesterStage();
+    renderChips();
+    updateShelfUI(false);
+    requestAnimationFrame(() => positionSemPill());
+    requestAnimationFrame(tick);
+  })();
+})();
+</script>
+</body>
+</html>
